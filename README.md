@@ -1,9 +1,9 @@
 # Rockbox for Nokia 6300 4G
 
-## Disclaimer: made entirely by gemini carbon and neon.
-This is honestly just a shitpost, but its a working shitpost, so enjoy.
-
 Native Rockbox port for the Nokia 6300 4G (`TA-1286`), booting straight into Rockbox over the stock kernel and hardware audio drivers while keeping `/system` read-only and turning internal `userdata` into a USB-accessible FAT32 music drive.
+
+## Disclaimer: made entirely by gemini carbon and neon.
+This is honestly just a shitpost, but its a working shitpost, so enjoy.  
 
 ## What Works
 
