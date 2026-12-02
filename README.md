@@ -1,7 +1,7 @@
-# Disclaimer: made entirely by gemini carbon and neon on low.
-This is honestly just a shitpost, but its a working shitpost, so enjoy.
+# Rockbox for Nokia 6300 4G
 
-## Rockbox for Nokia 6300 4G
+## Disclaimer: made entirely by gemini carbon and neon.
+This is honestly just a shitpost, but its a working shitpost, so enjoy.
 
 Native Rockbox port for the Nokia 6300 4G (`TA-1286`), booting straight into Rockbox over the stock kernel and hardware audio drivers while keeping `/system` read-only and turning internal `userdata` into a USB-accessible FAT32 music drive.
 
@@ -16,10 +16,7 @@ Native Rockbox port for the Nokia 6300 4G (`TA-1286`), booting straight into Roc
 
 ### Prerequisites
 
-On Linux with `python3`, `git`, `make`, and `gcc`/`g++` installed, provide:
-- An `arm-linux-musleabihf` cross-compiler under `tools/toolchain` (or set `NOKIA6300_SDK_PATH`)
-- An ARMv7 ALSA sysroot under `tools/sysroot` with `usr/include/alsa/asoundlib.h` (or set `NOKIA6300_SYSROOT_PATH`)
-- [bkerler/edl](https://github.com/bkerler/edl) on `PATH` (or let `./install_edl.sh` clone it with its `Loaders` submodule into `tools/edl` automatically)
+On Linux with `python3`, `git`, `make`, `curl`, `tar`, and `gcc`/`g++` installed, `./build.sh` downloads the `arm-linux-musleabihf` toolchain (`tools/toolchain`) and Alpine ARMv7 ALSA sysroot (`tools/sysroot`) automatically if missing (or override with `NOKIA6300_SDK_PATH` and `NOKIA6300_SYSROOT_PATH`), and `./install_edl.sh` clones `bkerler/edl` with its `Loaders` submodule into `tools/edl`.
 
 ### Steps
 
