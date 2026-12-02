@@ -1,0 +1,386 @@
+# Copyright (c) 2013-2014, 2018, 2020, The Linux Foundation. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are
+# met:
+#     * Redistributions of source code must retain the above copyright
+#       notice, this list of conditions and the following disclaimer.
+#     * Redistributions in binary form must reproduce the above
+#       copyright notice, this list of conditions and the following
+#       disclaimer in the documentation and/or other materials provided
+#       with the distribution.
+#     * Neither the name of The Linux Foundation nor the names of its
+#       contributors may be used to endorse or promote products derived
+#       from this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+# ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+# BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+# BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+# IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
+#
+import /init.project.${ro.boot.hw.name}.rc
+
+on post-fs-data
+# dapeng changed for testbox begin
+    mkdir /data/testbox_log 0777 shell shell
+    chmod -R 0777 /data/testbox_log
+    mkdir /data/misc/vold 0700 root root
+    mkdir /storage/emulated/kaioslog/ 0777 shell shell
+    mkdir /storage/emulated/kaioslog/initlog 0777 shell shell
+    chmod -R 0777 /storage/emulated/kaioslog
+# end
+
+on charger
+    setprop sys.usb.controller "msm_hsusb"
+    setprop persist.sys.usb.config diag,serial_cdev,rmnet,adb
+
+on boot
+    setprop persist.sys.kaiosgeckolog.enable    0
+    setprop persist.sys.kaioslogcat.enable    0
+    setprop persist.sys.kaiosdmesg.enable    0
+    setprop persist.sys.kaiosqxdm.enable    0
+    setprop persist.sys.kaiostcpdump.enable    0
+    mkdir /persist/time 0770 system system
+
+on property:ro.boot.hwid=0x0
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU1-DS
+
+on property:ro.boot.hwid=0x1
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU1-SS
+
+on property:ro.boot.hwid=0x2
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU2-DS
+
+on property:ro.boot.hwid=0x3
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU2-SS
+
+on property:ro.boot.hwid=0x4
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU3-DS
+
+on property:ro.boot.hwid=0x5
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU3-SS
+
+on property:ro.boot.hwid=0x6
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU4-DS
+
+on property:ro.boot.hwid=0x7
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Leo
+    setprop ro.boot.hw.sku SKU4-SS
+
+on property:ro.boot.hwid=0x8
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU1-DS
+
+on property:ro.boot.hwid=0x9
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU1-SS
+
+on property:ro.boot.hwid=0xa
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU2-DS
+
+on property:ro.boot.hwid=0xb
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU2-SS
+
+on property:ro.boot.hwid=0xc
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU3-DS
+
+on property:ro.boot.hwid=0xd
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU3-SS
+
+on property:ro.boot.hwid=0xe
+    setprop persist.radio.multisim.config dsds
+    setprop ro.moz.ril.numclients 2
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.moz.ril.1.network_types gsm,wcdma
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU4-DS
+
+on property:ro.boot.hwid=0xf
+    setprop ro.moz.ril.numclients 1
+    setprop ro.moz.ril.0.network_types gsm,wcdma,lte
+    setprop ro.boot.project.name Sparkler
+    setprop ro.boot.hw.sku SKU4-SS
+
+
+service trace_util /system/bin/trace_util
+   class late_start
+   user root
+   group root
+   oneshot
+
+service fih_fota /system/bin/nvdiag_client -r -p /nvm/num/2497
+    user root
+    group root
+    disabled
+    oneshot
+
+service nvdiag_daemon /system/bin/nvdiag_daemon
+    class late_start
+    user root
+    group root
+#the same as the above
+#service nvdiag_daemon /system/bin/nvdiag_daemon
+#   class late_start
+#   user root
+#   group root
+
+#init diag_get module
+service diag_get_daemon /system/bin/diag_get_daemon
+   class late_start
+   user root
+   group root
+
+#service restore_sfs /system/bin/restore_sfs
+#    class late_start
+#    oneshot
+
+#service restore_efs /system/bin/restore_efs
+#    class late_start
+#    oneshot
+
+#T2M, add nv restore after fota
+service restore_sfs /system/bin/restore_sfs
+    class late_start
+    user root
+    group root
+    oneshot
+
+service nv_backup /system/bin/backup.sh
+    class fota
+    disabled
+    oneshot
+#init diag_get module
+service diag_get_daemon /system/bin/diag_get_daemon
+   class late_start
+   user root
+   group root
+
+# huanglin add this for start slate_diag command
+service slate_diag /system/bin/slate_diag
+    class slate_test
+    user system
+    group system
+    socket slate_diag stream 0666 root root
+    disabled
+    oneshot
+on property:service.slate_diag.enable=1
+	start slate_diag
+on property:service.slate_diag.enable=0
+    stop slate_diag
+
+#[FEATURE]-Add-BEGIN by TCTSH.lin.huang, 2017/02/22, Upgrade traceability version for sugar & otu tools
+service up_ver /system/bin/up_ver
+    class late_start
+    oneshot
+    disabled
+    seclabel u:r:up_ver:s0
+#[FEATURE]-Add-END by TCTSH.lin.huang
+
+#[FEATURE]-Add-BEGIN by T2M.xiaomanwang.
+service tct_diag /system/bin/tct_diag
+    class late_start
+    user root
+    group root
+    disabled
+#[FEATURE]-Add-END by T2M.xiaomanwang
+
+service tctd /system/bin/tctd
+    class core
+    socket tctd stream 0666 root root
+    disabled
+
+service bgservice /system/bin/sh /system/bin/bgservice
+    oneshot
+    disabled
+
+on property:persist.sys.tcllog.enable=1
+    start bgservice
+
+on property:persist.sys.tcllog.enable=0
+    stop bgservice
+
+service jrdlogcatservice /system/bin/sh /system/bin/jrdlogcatservice
+    oneshot
+    disabled
+
+on property:persist.sys.kaioslogcat.enable=1
+    start jrdlogcatservice
+
+on property:persist.sys.kaioslogcat.enable=0
+    stop jrdlogcatservice
+
+service jrdgeckologsvc /system/bin/sh /system/bin/jrdhttpgeckolog
+    oneshot
+    disabled
+
+on property:persist.sys.kaiosgeckolog.enable=1
+    start jrdgeckologsvc
+
+on property:persist.sys.kaiosgeckolog.enable=0
+    stop jrdgeckologsvc
+
+service jrddmesgservice /system/bin/sh /system/bin/jrddmesgservice
+    oneshot
+    disabled
+
+on property:persist.sys.kaiosdmesg.enable=1
+    start jrddmesgservice
+
+on property:persist.sys.kaiosdmesg.enable=0
+    stop jrddmesgservice
+
+service jrdqxdmservice /system/bin/sh /system/bin/jrdqxdmservice
+    oneshot
+    disabled
+
+on property:persist.sys.kaiosqxdm.enable=1
+    start jrdqxdmservice
+
+on property:persist.sys.kaiosqxdm.enable=0
+    stop jrdqxdmservice
+
+service jrdtcpdpservice /system/bin/sh /system/bin/jrdtcpdumpservice
+    oneshot
+    disabled
+
+on property:persist.sys.kaiostcpdump.enable=1
+    start jrdtcpdpservice
+
+on property:persist.sys.kaiostcpdump.enable=0
+    stop jrdtcpdpservice
+
+service jrditlogservice /system/bin/sh /system/bin/jrdinitlogservice
+    oneshot
+    disabled
+
+on property:persist.sys.kaiosinitlog.enable=1
+    start jrditlogservice
+
+on property:persist.sys.kaiosinitlog.enable=0
+    stop jrditlogservice
+
+on property:ro.boot.cuid=*
+    setprop ro.fih.fota_code ${ro.boot.cuid}
+
+on property:ro.boot.model=*
+    setprop ro.fih.ver_info ${ro.boot.model}
+
+service read_fota /system/bin/sh /system/bin/read_fota.sh
+    class core
+    user root
+    oneshot
+    disabled
+
+on property:sys.boot_completed=1
+    start read_fota
+
+on property:sys.schedutil.boost=0
+    write /sys/devices/system/cpu/cpufreq/schedutil/disable_down_cpufreq 0
+    write /sys/class/devfreq/soc:qcom,cpubw/governor "bw_hwmon"
+
+on property:sys.schedutil.boost=1
+    write /sys/devices/system/cpu/cpufreq/schedutil/disable_down_cpufreq 1
+    write /sys/class/devfreq/soc:qcom,cpubw/governor "performance"
+
+on property:sys.cpuddr.boost=0
+    write /sys/devices/system/cpu/cpu0/core_ctl/enable 1
+    write /sys/class/devfreq/soc:qcom,cpubw/governor "bw_hwmon"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "schedutil"
+
+on property:sys.cpuddr.boost=1
+    write /sys/devices/system/cpu/cpu0/core_ctl/enable 0
+    write /sys/class/devfreq/soc:qcom,cpubw/governor "performance"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "performance"
+
+on property:sys.gpu.boost=0
+    write /sys/class/kgsl/kgsl-3d0/devfreq/governor "msm-adreno-tz"
+
+on property:sys.gpu.boost=1
+    write /sys/class/kgsl/kgsl-3d0/devfreq/governor "performance"
+
+on property:sys.sysctl.drop_caches=*
+   write /proc/sys/vm/drop_caches ${sys.sysctl.drop_caches}
+
+on early-init
+    write /sys/devices/system/cpu/cpu0/core_ctl/enable 0
+    write /sys/class/devfreq/soc:qcom,cpubw/governor "performance"
+    write /sys/class/kgsl/kgsl-3d0/devfreq/governor "performance"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq "1267200"
+
+on property:sys.boot_completed=1
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq "200000"
+    write /proc/sys/vm/min_free_kbytes "2611"
+    write /proc/sys/vm/extra_free_kbytes "4500"
+    write /proc/sys/vm/vfs_cache_pressure 500
+    write /proc/sys/vm/dirty_writeback_centisecs 1000
+    write /proc/sys/vm/swappiness 130
+
+on property:init.svc.qcom-post-boot="stopped"
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor "performance"
+
+on property:fih.callstate.incall=true
+    write /sys/devices/platform/soc/soc:matrix_keypad@0/keypad_wakeup 1
+
+on property:fih.callstate.incall=false
+    write /sys/devices/platform/soc/soc:matrix_keypad@0/keypad_wakeup 0

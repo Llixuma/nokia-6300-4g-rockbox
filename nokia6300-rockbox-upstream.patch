@@ -1,0 +1,2279 @@
+diff --git a/apps/SOURCES b/apps/SOURCES
+index c8b21da..49f64c5 100644
+--- a/apps/SOURCES
++++ b/apps/SOURCES
+@@ -266,6 +266,8 @@ keymaps/keymap-zen.c
+ keymaps/keymap-zenv.c
+ #elif CONFIG_KEYPAD == MA_PAD
+ keymaps/keymap-ma.c
++#elif defined(NOKIA_6300)
++keymaps/keymap-nokia6300.c
+ #elif CONFIG_KEYPAD == SONY_NWZ_PAD
+ keymaps/keymap-nwz.c
+ #elif CONFIG_KEYPAD == SONY_NWZA860_PAD
+diff --git a/apps/keymaps/keymap-nokia6300.c b/apps/keymaps/keymap-nokia6300.c
+new file mode 100644
+index 0000000..0729a61
+--- /dev/null
++++ b/apps/keymaps/keymap-nokia6300.c
+@@ -0,0 +1,189 @@
++#include "config.h"
++#include "action.h"
++#include "button.h"
++#include "settings.h"
++
++static const struct button_mapping button_context_standard[] = {
++    { ACTION_STD_PREV,        BUTTON_UP,                 BUTTON_NONE },
++    { ACTION_STD_PREVREPEAT,  BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_STD_NEXT,        BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_STD_NEXTREPEAT,  BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_CANCEL,      BUTTON_BACK,               BUTTON_NONE },
++    { ACTION_STD_OK,          BUTTON_PLAY|BUTTON_REL,    BUTTON_PLAY },
++    { ACTION_STD_CONTEXT,     BUTTON_MENU,               BUTTON_NONE },
++    { ACTION_STD_CONTEXT,     BUTTON_PLAY|BUTTON_REPEAT, BUTTON_PLAY },
++    { ACTION_STD_MENU,        BUTTON_BACK|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_QUICKSCREEN, BUTTON_CALL|BUTTON_REL,    BUTTON_CALL },
++    { ACTION_STD_HOTKEY,      BUTTON_CALL|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_KEYLOCK,     BUTTON_POWER|BUTTON_REL,   BUTTON_POWER },
++    LAST_ITEM_IN_LIST
++};
++
++static const struct button_mapping button_context_wps[] = {
++    { ACTION_WPS_PLAY,          BUTTON_PLAY|BUTTON_REL,    BUTTON_PLAY },
++    { ACTION_WPS_PLAY,          BUTTON_CALL|BUTTON_REL,    BUTTON_CALL },
++    { ACTION_WPS_STOP,          BUTTON_PLAY|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_WPS_SKIPNEXT,      BUTTON_RIGHT|BUTTON_REL,   BUTTON_RIGHT },
++    { ACTION_WPS_SEEKFWD,       BUTTON_RIGHT|BUTTON_REPEAT,BUTTON_NONE },
++    { ACTION_WPS_SKIPPREV,      BUTTON_LEFT|BUTTON_REL,    BUTTON_LEFT },
++    { ACTION_WPS_SEEKBACK,      BUTTON_LEFT|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_WPS_STOPSEEK,      BUTTON_LEFT|BUTTON_REL,    BUTTON_LEFT|BUTTON_REPEAT },
++    { ACTION_WPS_STOPSEEK,      BUTTON_RIGHT|BUTTON_REL,   BUTTON_RIGHT|BUTTON_REPEAT },
++    { ACTION_WPS_VOLUP,         BUTTON_VOL_UP,             BUTTON_NONE },
++    { ACTION_WPS_VOLUP,         BUTTON_VOL_UP|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_WPS_VOLDOWN,       BUTTON_VOL_DOWN,           BUTTON_NONE },
++    { ACTION_WPS_VOLDOWN,       BUTTON_VOL_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_WPS_VIEW_PLAYLIST, BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_WPS_PITCHSCREEN,   BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_WPS_CONTEXT,       BUTTON_MENU,               BUTTON_NONE },
++    { ACTION_WPS_BROWSE,        BUTTON_BACK|BUTTON_REL,    BUTTON_BACK },
++    { ACTION_WPS_MENU,          BUTTON_BACK|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_WPS_HOTKEY,        BUTTON_CALL|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_KEYLOCK,       BUTTON_POWER|BUTTON_REL,   BUTTON_POWER },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
++};
++
++static const struct button_mapping button_context_keyboard[] = {
++    { ACTION_KBD_LEFT,      BUTTON_LEFT,               BUTTON_NONE },
++    { ACTION_KBD_LEFT,      BUTTON_LEFT|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_KBD_RIGHT,     BUTTON_RIGHT,              BUTTON_NONE },
++    { ACTION_KBD_RIGHT,     BUTTON_RIGHT|BUTTON_REPEAT,BUTTON_NONE },
++    { ACTION_KBD_UP,        BUTTON_UP,                 BUTTON_NONE },
++    { ACTION_KBD_UP,        BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_KBD_DOWN,      BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_KBD_DOWN,      BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_KBD_BACKSPACE, BUTTON_BACK,               BUTTON_NONE },
++    { ACTION_KBD_BACKSPACE, BUTTON_BACK|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_KBD_SELECT,    BUTTON_PLAY|BUTTON_REL,    BUTTON_NONE },
++    { ACTION_KBD_DONE,      BUTTON_MENU,               BUTTON_NONE },
++    { ACTION_KBD_ABORT,     BUTTON_POWER,              BUTTON_NONE },
++    LAST_ITEM_IN_LIST
++};
++
++static const struct button_mapping button_context_quickscreen[] = {
++    { ACTION_STD_CONTEXT, BUTTON_PLAY|BUTTON_REPEAT, BUTTON_PLAY },
++    { ACTION_STD_CANCEL,  BUTTON_PLAY|BUTTON_REL,    BUTTON_PLAY },
++    { ACTION_STD_CANCEL,  BUTTON_BACK,               BUTTON_NONE },
++    { ACTION_STD_CANCEL,  BUTTON_POWER,              BUTTON_NONE },
++    { ACTION_QS_TOP,      BUTTON_UP,                 BUTTON_NONE },
++    { ACTION_QS_TOP,      BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_QS_DOWN,     BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_QS_DOWN,     BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_QS_LEFT,     BUTTON_LEFT,               BUTTON_NONE },
++    { ACTION_QS_LEFT,     BUTTON_LEFT|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_QS_RIGHT,    BUTTON_RIGHT,              BUTTON_NONE },
++    { ACTION_QS_RIGHT,    BUTTON_RIGHT|BUTTON_REPEAT,BUTTON_NONE },
++    LAST_ITEM_IN_LIST
++};
++
++static const struct button_mapping button_context_tree[] = {
++    { ACTION_TREE_WPS,    BUTTON_CALL|BUTTON_REL,    BUTTON_CALL },
++    { ACTION_TREE_HOTKEY, BUTTON_CALL|BUTTON_REPEAT, BUTTON_NONE },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_LIST)
++};
++
++static const struct button_mapping button_context_list[] = {
++#ifdef HAVE_VOLUME_IN_LIST
++    { ACTION_LIST_VOLUP,   BUTTON_VOL_UP,               BUTTON_NONE },
++    { ACTION_LIST_VOLUP,   BUTTON_VOL_UP|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_LIST_VOLDOWN, BUTTON_VOL_DOWN,             BUTTON_NONE },
++    { ACTION_LIST_VOLDOWN, BUTTON_VOL_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++#endif
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
++};
++
++static const struct button_mapping button_context_settings[] = {
++    { ACTION_SETTINGS_INC,       BUTTON_UP,                 BUTTON_NONE },
++    { ACTION_SETTINGS_INCREPEAT, BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_SETTINGS_DEC,       BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_SETTINGS_DECREPEAT, BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_PREV,           BUTTON_LEFT,               BUTTON_NONE },
++    { ACTION_STD_PREVREPEAT,     BUTTON_LEFT|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_NEXT,           BUTTON_RIGHT,              BUTTON_NONE },
++    { ACTION_STD_NEXTREPEAT,     BUTTON_RIGHT|BUTTON_REPEAT,BUTTON_NONE },
++    { ACTION_STD_OK,             BUTTON_PLAY|BUTTON_REL,    BUTTON_PLAY },
++    { ACTION_STD_CANCEL,         BUTTON_BACK,               BUTTON_NONE },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
++};
++
++static const struct button_mapping button_context_settings_right_is_inc[] = {
++    { ACTION_SETTINGS_INC,       BUTTON_RIGHT,              BUTTON_NONE },
++    { ACTION_SETTINGS_INCREPEAT, BUTTON_RIGHT|BUTTON_REPEAT,BUTTON_NONE },
++    { ACTION_SETTINGS_DEC,       BUTTON_LEFT,               BUTTON_NONE },
++    { ACTION_SETTINGS_DECREPEAT, BUTTON_LEFT|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_STD_PREV,           BUTTON_UP,                 BUTTON_NONE },
++    { ACTION_STD_PREVREPEAT,     BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_STD_NEXT,           BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_STD_NEXTREPEAT,     BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_SETTINGS)
++};
++
++static const struct button_mapping button_context_time[] = {
++    { ACTION_STD_CANCEL, BUTTON_BACK, BUTTON_NONE },
++    { ACTION_STD_OK,     BUTTON_PLAY, BUTTON_NONE },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_SETTINGS)
++};
++
++static const struct button_mapping button_context_yesnoscreen[] = {
++    { ACTION_YESNO_ACCEPT, BUTTON_PLAY|BUTTON_REL, BUTTON_PLAY },
++    { ACTION_YESNO_ACCEPT, BUTTON_MENU|BUTTON_REL, BUTTON_MENU },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
++};
++
++static const struct button_mapping button_context_bmark[] = {
++    { ACTION_BMS_DELETE, BUTTON_MENU, BUTTON_NONE },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_LIST)
++};
++
++static const struct button_mapping button_context_pitchscreen[] = {
++    { ACTION_PS_INC_SMALL,   BUTTON_UP,                 BUTTON_NONE },
++    { ACTION_PS_INC_BIG,     BUTTON_UP|BUTTON_REPEAT,   BUTTON_NONE },
++    { ACTION_PS_DEC_SMALL,   BUTTON_DOWN,               BUTTON_NONE },
++    { ACTION_PS_DEC_BIG,     BUTTON_DOWN|BUTTON_REPEAT, BUTTON_NONE },
++    { ACTION_PS_NUDGE_LEFT,  BUTTON_LEFT,               BUTTON_NONE },
++    { ACTION_PS_NUDGE_RIGHT, BUTTON_RIGHT,              BUTTON_NONE },
++    { ACTION_PS_TOGGLE_MODE, BUTTON_PLAY|BUTTON_REL,    BUTTON_PLAY },
++    { ACTION_PS_RESET,       BUTTON_MENU,               BUTTON_NONE },
++    { ACTION_PS_EXIT,        BUTTON_BACK,               BUTTON_NONE },
++    { ACTION_PS_EXIT,        BUTTON_POWER,              BUTTON_NONE },
++    { ACTION_PS_SLOWER,      BUTTON_VOL_DOWN,           BUTTON_NONE },
++    { ACTION_PS_FASTER,      BUTTON_VOL_UP,             BUTTON_NONE },
++    LAST_ITEM_IN_LIST__NEXTLIST(CONTEXT_STD)
++};
++
++const struct button_mapping* get_context_mapping(int context)
++{
++    switch (context & ~CONTEXT_LOCKED) {
++    case CONTEXT_STD:
++        return button_context_standard;
++    case CONTEXT_MAINMENU:
++    case CONTEXT_TREE:
++        return button_context_tree;
++    case CONTEXT_WPS:
++        return button_context_wps;
++    case CONTEXT_LIST:
++        return button_context_list;
++    case CONTEXT_SETTINGS:
++    case CONTEXT_SETTINGS_COLOURCHOOSER:
++    case CONTEXT_SETTINGS_EQ:
++        return button_context_settings;
++    case CONTEXT_SETTINGS_TIME:
++        return button_context_time;
++    case CONTEXT_SETTINGS_RECTRIGGER:
++    case CONTEXT_CUSTOM|CONTEXT_SETTINGS:
++        return button_context_settings_right_is_inc;
++    case CONTEXT_YESNOSCREEN:
++        return button_context_yesnoscreen;
++    case CONTEXT_BOOKMARKSCREEN:
++        return button_context_bmark;
++    case CONTEXT_QUICKSCREEN:
++        return button_context_quickscreen;
++    case CONTEXT_PITCHSCREEN:
++        return button_context_pitchscreen;
++    case CONTEXT_KEYBOARD:
++    case CONTEXT_MORSE_INPUT:
++        return button_context_keyboard;
++    default:
++        return button_context_standard;
++    }
++}
+diff --git a/apps/menus/settings_menu.c b/apps/menus/settings_menu.c
+index d82c445..3da5b47 100644
+--- a/apps/menus/settings_menu.c
++++ b/apps/menus/settings_menu.c
+@@ -416,6 +416,96 @@ MAKE_MENU(sel_softlock, ID2P(LANG_SOFTLOCK_SELECTIVE),
+ MENUITEM_SETTING(governor, &global_settings.governor, NULL);
+ #endif
+ 
++#ifdef NOKIA_LINUX
++#include <fcntl.h>
++#include <unistd.h>
++#include <stdlib.h>
++#include <sys/wait.h>
++#include "audio.h"
++#include "button.h"
++#include "codec_thread.h"
++#include "font.h"
++#include "screen_access.h"
++
++static void nokia6300_draw_usb_screen(const char *status)
++{
++    struct screen *s = &screens[SCREEN_MAIN];
++    s->set_viewport(NULL);
++    s->clear_display();
++    s->setfont(FONT_SYSFIXED);
++    s->puts(1, 2, (const unsigned char *)"Rockbox Root Exposed");
++    s->puts(1, 4, (const unsigned char *)"Drive: RBROOT");
++    s->puts(1, 6, (const unsigned char *)"Eject RBROOT on PC");
++    s->puts(1, 8, (const unsigned char *)"Press Back or OK to exit");
++    if (status)
++        s->puts(1, 11, (const unsigned char *)status);
++    s->update();
++}
++
++static char *nokia6300_usb_root_getname(int selected_item, void *data,
++                                        char *buffer, size_t buffer_len)
++{
++    (void)selected_item;
++    (void)data;
++    snprintf(buffer, buffer_len, "Expose Rockbox Root");
++    return buffer;
++}
++
++static int nokia6300_usb_root_toggle(void)
++{
++    if (audio_status() || codec_loaded() != AFMT_UNKNOWN) {
++        audio_stop();
++        for (int i = 0; i < 40 && (audio_status() || codec_loaded() != AFMT_UNKNOWN); i++)
++            usleep(50000);
++    }
++    settings_save();
++    FOR_NB_SCREENS(i) {
++        screens[i].scroll_stop();
++        screens[i].setuifont(FONT_SYSFIXED);
++        screens[i].setfont(FONT_SYSFIXED);
++        screens[i].set_viewport(NULL);
++    }
++    font_unload_all();
++    sync();
++    int st = system("/sbin/expose_root.sh");
++    bool ok = WIFEXITED(st) && WEXITSTATUS(st) == 0;
++    if (!ok) {
++        system("/sbin/unexpose_root.sh");
++        settings_apply(true);
++        settings_apply_skins();
++        splashf(HZ * 2, "%s", "Expose root failed");
++        return 0;
++    }
++    for (int i = 0; i < 25 && button_status() != BUTTON_NONE; i++)
++        usleep(20000);
++    button_clear_queue();
++    const char *status = NULL;
++    nokia6300_draw_usb_screen(status);
++    while (1) {
++        int btn = button_get_w_tmo(HZ / 2);
++        if ((btn & BUTTON_REL) && (btn & (BUTTON_BACK | BUTTON_PLAY))) {
++            int ust = system("/sbin/unexpose_root.sh");
++            if (WIFEXITED(ust) && WEXITSTATUS(ust) == 0)
++                break;
++            status = "Eject RBROOT on PC first!";
++            nokia6300_draw_usb_screen(status);
++            button_clear_queue();
++        } else if (status && btn == BUTTON_NONE) {
++            nokia6300_draw_usb_screen(status);
++        }
++    }
++    button_clear_queue();
++    settings_load_config(CONFIGFILE, false);
++    settings_apply(true);
++    settings_apply_skins();
++    splashf(HZ * 2, "%s", "Rockbox root unexposed");
++    return 0;
++}
++
++MENUITEM_FUNCTION_DYNTEXT(nokia6300_usb_root_item, 0, nokia6300_usb_root_toggle,
++                          nokia6300_usb_root_getname, NULL, NULL, NULL, Icon_NOICON);
++#endif
++
+ MAKE_MENU(usb_menu, ID2P(LANG_USB_MENU), 0, Icon_NOICON,
+ #ifdef USB_ENABLE_HID
+             &usb_hid,
+@@ -490,6 +580,9 @@ MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
+ #endif
+ #if defined(HAVE_GENERAL_PURPOSE_LED)
+             &use_led_indicators,
++#endif
++#ifdef NOKIA_LINUX
++            &nokia6300_usb_root_item,
+ #endif
+          );
+ 
+diff --git a/firmware/SOURCES b/firmware/SOURCES
+index 0c5dd1e..e3182d9 100644
+--- a/firmware/SOURCES
++++ b/firmware/SOURCES
+@@ -19,7 +19,7 @@ target/hosted/cpuinfo-linux.c
+ target/hosted/cpufreq-linux.c
+ #endif
+ 
+-#if !defined(SAMSUNG_YPR0) && !defined(SONY_PSP) || defined(SIMULATOR) /* uses as3514 rtc */
++#if !defined(SAMSUNG_YPR0) && !defined(SONY_PSP) && !defined(NOKIA_LINUX) || defined(SIMULATOR) /* uses as3514 rtc */
+ target/hosted/rtc.c
+ #endif
+ 
+@@ -146,12 +146,30 @@ target/hosted/sonynwz/nwzlinux-codec.c
+ #endif
+ 
+ #if !defined(BOOTLOADER)
+-#if ((defined(HIBY_LINUX) || defined(SAMSUNG_YPR0) || defined(SAMSUNG_YPR1) || defined(SONY_NWZ_LINUX)) && !defined(SIMULATOR))
++#if ((defined(HIBY_LINUX) || defined(NOKIA_LINUX) || defined(SAMSUNG_YPR0) || defined(SAMSUNG_YPR1) || defined(SONY_NWZ_LINUX)) && !defined(SIMULATOR))
+ target/hosted/pcm-alsa.c
+ target/hosted/alsa-controls.c
+ #endif
+ #endif
+ 
++#if defined(NOKIA_LINUX) && !defined(SIMULATOR)
++target/hosted/filesystem-unix.c
++target/hosted/nokia/nokia6300/kernel-nokia6300.c
++target/hosted/lc-unix.c
++target/hosted/sysfs.c
++target/hosted/power-linux.c
++target/hosted/nokia/nokia6300/lcd-nokia6300.c
++target/hosted/nokia/nokia6300/backlight-nokia6300.c
++target/hosted/nokia/nokia6300/button-nokia6300.c
++target/hosted/nokia/nokia6300/system-nokia6300.c
++target/hosted/nokia/nokia6300/powermgmt-nokia6300.c
++target/hosted/nokia/nokia6300/debug-nokia6300.c
++target/hosted/nokia/nokia6300/rtc-nokia6300.c
++#if !defined(BOOTLOADER)
++target/hosted/nokia/nokia6300/nokia6300_codec.c
++#endif
++#endif
++
+ #if defined(HIBY_LINUX) && !defined(SIMULATOR)
+ drivers/lcd-memframe.c
+ target/hosted/backtrace-glibc.c
+diff --git a/firmware/export/audiohw.h b/firmware/export/audiohw.h
+index 9817f39..9880714 100644
+--- a/firmware/export/audiohw.h
++++ b/firmware/export/audiohw.h
+@@ -250,6 +250,8 @@ struct sound_settings_info
+ #include "hibylinux_codec.h"
+ #elif defined(HAVE_TEAKLITE_CODEC)
+ #include "teaklite_codec.h"
++#elif defined(HAVE_NOKIA6300_LINUX_CODEC)
++#include "nokia6300_codec.h"
+ #endif
+ 
+ #if defined(HAVE_X1000_ICODEC_REC) && !defined(HAVE_X1000_ICODEC_PLAY)
+diff --git a/firmware/export/config.h b/firmware/export/config.h
+index 0a0ce1e..b25972f 100644
+--- a/firmware/export/config.h
++++ b/firmware/export/config.h
+@@ -604,6 +604,8 @@ Lyre prototype 1 */
+ #include "config/sonypsp.h"
+ #elif defined(HIBY_R1_NATIVE)
+ #include "config/hibyr1native.h"
++#elif defined(NOKIA_6300)
++#include "config/nokia6300.h"
+ #else
+ #error "unknown hardware platform!"
+ #endif
+diff --git a/firmware/export/config/nokia6300.h b/firmware/export/config/nokia6300.h
+new file mode 100644
+index 0000000..e1ed765
+--- /dev/null
++++ b/firmware/export/config/nokia6300.h
+@@ -0,0 +1,69 @@
++#define MODEL_NUMBER 125
++#define MODEL_NAME "Nokia 6300 4G"
++#define NOKIA_LINUX
++#ifndef SIMULATOR
++#define CONFIG_PLATFORM (PLATFORM_HOSTED)
++#define PIVOT_ROOT "/sdcard"
++#endif
++
++#define HAVE_FPU
++
++#define HAVE_LCD_COLOR
++#define HAVE_LCD_BITMAP
++#define HAVE_LCD_ENABLE
++#define HAVE_LCD_SHUTDOWN
++#define HAVE_ALBUMART
++#define HAVE_BMP_SCALING
++#define HAVE_JPEG
++#define HAVE_TAGCACHE
++#define HAVE_QUICKSCREEN
++#define HAVE_HOTKEY
++#define HAVE_VOLUME_IN_LIST
++
++#define CONFIG_LCD LCD_INGENIC_LINUX
++#define LCD_WIDTH 240
++#define LCD_HEIGHT 320
++#define LCD_DPI 167
++#define LCD_DEPTH 16
++#define LCD_PIXELFORMAT RGB565
++
++#define CODEC_SIZE 0x100000
++#define PLUGIN_BUFFER_SIZE 0x200000
++
++#define HAVE_BACKLIGHT
++#define HAVE_BACKLIGHT_BRIGHTNESS
++#define HAVE_BUTTON_LIGHT
++#define MIN_BRIGHTNESS_SETTING 1
++#define MAX_BRIGHTNESS_SETTING 255
++#define BRIGHTNESS_STEP 10
++#define DEFAULT_BRIGHTNESS_SETTING 160
++#define CONFIG_BACKLIGHT_FADING BACKLIGHT_FADING_SW_SETTING
++
++#define CONFIG_KEYPAD SONY_NWZ_PAD
++#define HAVE_HEADPHONE_DETECTION
++
++#define CONFIG_RTC RTC_HOSTED
++
++#ifndef SIMULATOR
++#define HAVE_USB_POWER
++#define USB_NONE
++#define HAVE_NOKIA6300_LINUX_CODEC
++#endif
++
++#define HAVE_SW_TONE_CONTROLS
++#define HW_SAMPR_CAPS (SAMPR_CAP_48 | SAMPR_CAP_44 | SAMPR_CAP_32 | SAMPR_CAP_24 | SAMPR_CAP_22 | SAMPR_CAP_16 | SAMPR_CAP_12 | SAMPR_CAP_11 | SAMPR_CAP_8)
++
++#define CONFIG_STORAGE STORAGE_HOSTFS
++#define HOSTFS_VOL_DEC "microSD"
++#define HAVE_STORAGE_FLUSH
++
++#define CONFIG_BATTERY_MEASURE (VOLTAGE_MEASURE | PERCENTAGE_MEASURE | CURRENT_MEASURE)
++#define CONFIG_CHARGING CHARGING_MONITOR
++#define HAVE_SW_POWEROFF
++#define BATTERY_DEV_NAME "battery"
++#define POWER_DEV_NAME "usb"
++#define BATTERY_CAPACITY_DEFAULT 1500
++#define BATTERY_CAPACITY_MIN 1500
++#define BATTERY_CAPACITY_MAX 1500
++#define BATTERY_CAPACITY_INC 0
++#define CPU_FREQ 1094400000
+diff --git a/firmware/export/nokia6300_codec.h b/firmware/export/nokia6300_codec.h
+new file mode 100644
+index 0000000..018c695
+--- /dev/null
++++ b/firmware/export/nokia6300_codec.h
+@@ -0,0 +1,10 @@
++#ifndef __NOKIA6300_CODEC_H__
++#define __NOKIA6300_CODEC_H__
++
++#define AUDIOHW_CAPS (0)
++AUDIOHW_SETTING(VOLUME, "dB", 1, 1, -74*10, 0, -24*10)
++
++void audiohw_mute(int mute);
++void nokia6300_audio_check_output(void);
++
++#endif
+diff --git a/firmware/export/rbpaths.h b/firmware/export/rbpaths.h
+index a47486b..8a39c09 100644
+--- a/firmware/export/rbpaths.h
++++ b/firmware/export/rbpaths.h
+@@ -40,7 +40,7 @@
+ /* NOTE:  target-specific hosted HOME_DIR resides in filesystem-app.c */
+ #if !defined(APPLICATION) || defined(SAMSUNG_YPR0) || defined(SAMSUNG_YPR1) || \
+     defined(DX50) || defined(DX90) || defined(SONY_NWZ_LINUX) || \
+-    defined(HIBY_LINUX) || defined(N3DS) || defined(SONY_PSP)
++    defined(HIBY_LINUX) || defined(NOKIA_LINUX) || defined(N3DS) || defined(SONY_PSP)
+ 
+ #define HOME_DIR "/"
+ 
+@@ -87,7 +87,7 @@
+ #if defined(APPLICATION) && \
+         !(defined(SAMSUNG_YPR0) || defined(SAMSUNG_YPR1) || \
+           defined(DX50) || defined(DX90) || defined(SONY_NWZ_LINUX) || \
+-          defined(HIBY_LINUX) || defined(N3DS) || defined(SONY_PSP))
++          defined(HIBY_LINUX) || defined(NOKIA_LINUX) || defined(N3DS) || defined(SONY_PSP))
+ 
+ #define PLUGIN_DATA_DIR          ROCKBOX_DIR "/rocks.data"
+ #define PLUGIN_GAMES_DATA_DIR    PLUGIN_DATA_DIR
+diff --git a/firmware/target/hosted/nokia/nokia6300/adc-target.h b/firmware/target/hosted/nokia/nokia6300/adc-target.h
+new file mode 100644
+index 0000000..507defe
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/adc-target.h
+@@ -0,0 +1,6 @@
++#ifndef _ADC_TARGET_H_
++#define _ADC_TARGET_H_
++
++#define NUM_ADC_CHANNELS 0
++
++#endif
+diff --git a/firmware/target/hosted/nokia/nokia6300/backlight-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/backlight-nokia6300.c
+new file mode 100644
+index 0000000..8983fe3
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/backlight-nokia6300.c
+@@ -0,0 +1,57 @@
++#include <stdbool.h>
++#include "config.h"
++#include "backlight-target.h"
++#include "lcd.h"
++#include "sysfs.h"
++
++static const char * const sysfs_lcd_bl = "/sys/class/leds/lcd-backlight/brightness";
++static const char * const sysfs_btn_bl = "/sys/class/leds/button-backlight/brightness";
++static int current_level = DEFAULT_BRIGHTNESS_SETTING;
++static bool bl_on = false;
++
++bool backlight_hw_init(void)
++{
++    backlight_hw_on();
++    backlight_hw_brightness(DEFAULT_BRIGHTNESS_SETTING);
++    buttonlight_hw_on();
++    return true;
++}
++
++void backlight_hw_on(void)
++{
++    if (!bl_on) {
++        bl_on = true;
++        lcd_enable(true);
++        sysfs_set_int(sysfs_lcd_bl, current_level);
++    }
++}
++
++void backlight_hw_off(void)
++{
++    if (bl_on) {
++        bl_on = false;
++        sysfs_set_int(sysfs_lcd_bl, 0);
++        lcd_enable(false);
++    }
++}
++
++void backlight_hw_brightness(int brightness)
++{
++    if (brightness > MAX_BRIGHTNESS_SETTING)
++        brightness = MAX_BRIGHTNESS_SETTING;
++    if (brightness < MIN_BRIGHTNESS_SETTING)
++        brightness = MIN_BRIGHTNESS_SETTING;
++    current_level = brightness;
++    if (bl_on)
++        sysfs_set_int(sysfs_lcd_bl, current_level);
++}
++
++void buttonlight_hw_on(void)
++{
++    sysfs_set_int(sysfs_btn_bl, 255);
++}
++
++void buttonlight_hw_off(void)
++{
++    sysfs_set_int(sysfs_btn_bl, 0);
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/backlight-target.h b/firmware/target/hosted/nokia/nokia6300/backlight-target.h
+new file mode 100644
+index 0000000..60bbf89
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/backlight-target.h
+@@ -0,0 +1,13 @@
++#ifndef _BACKLIGHT_TARGET_H_
++#define _BACKLIGHT_TARGET_H_
++
++#include <stdbool.h>
++
++bool backlight_hw_init(void);
++void backlight_hw_on(void);
++void backlight_hw_off(void);
++void backlight_hw_brightness(int brightness);
++void buttonlight_hw_on(void);
++void buttonlight_hw_off(void);
++
++#endif
+diff --git a/firmware/target/hosted/nokia/nokia6300/button-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/button-nokia6300.c
+new file mode 100644
+index 0000000..6b8db11
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/button-nokia6300.c
+@@ -0,0 +1,141 @@
++#include <fcntl.h>
++#include <linux/input.h>
++#include <poll.h>
++#include <stdbool.h>
++#include <stdio.h>
++#include <string.h>
++#include <unistd.h>
++#include "audiohw.h"
++#include "button.h"
++#include "button-target.h"
++#include "config.h"
++#include "sysfs.h"
++
++#define NR_EVDEVS 16
++#define HP_SW_MASK ((1UL << SW_HEADPHONE_INSERT) | \
++                    (1UL << SW_MICROPHONE_INSERT) | \
++                    (1UL << SW_LINEOUT_INSERT) | \
++                    (1UL << SW_JACK_PHYSICAL_INSERT))
++
++static struct pollfd fds[NR_EVDEVS];
++static int nfds = 0;
++static int button_bitmap = 0;
++static unsigned long hp_sw_bits = 0;
++
++static int map_keycode(int code)
++{
++    switch (code) {
++    case KEY_UP:
++        return BUTTON_UP;
++    case KEY_DOWN:
++        return BUTTON_DOWN;
++    case KEY_LEFT:
++        return BUTTON_LEFT;
++    case KEY_RIGHT:
++        return BUTTON_RIGHT;
++    case KEY_OK:
++    case KEY_ENTER:
++    case KEY_KPENTER:
++        return BUTTON_PLAY;
++    case KEY_CAMERA:
++        return BUTTON_MENU;
++    case KEY_BACKSPACE:
++    case KEY_END:
++        return BUTTON_BACK;
++    case KEY_SEND:
++        return BUTTON_CALL;
++    case KEY_POWER:
++        return BUTTON_POWER;
++    case KEY_BACK:
++    case KEY_VOLUMEUP:
++    case KEY_NUMERIC_POUND:
++        return BUTTON_VOL_UP;
++    case KEY_MENU:
++    case KEY_VOLUMEDOWN:
++    case KEY_NUMERIC_STAR:
++        return BUTTON_VOL_DOWN;
++    default:
++        return 0;
++    }
++}
++
++void button_init_device(void)
++{
++    nfds = 0;
++    button_bitmap = 0;
++    hp_sw_bits = 0;
++    for (int i = 0; i < NR_EVDEVS; i++) {
++        fds[i].fd = -1;
++        char path[32];
++        snprintf(path, sizeof(path), "/dev/input/event%d", i);
++        int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
++        if (fd >= 0) {
++            fds[i].fd = fd;
++            fds[i].events = POLLIN;
++            fds[i].revents = 0;
++            nfds = i + 1;
++            unsigned long sw[2] = {0};
++            if (ioctl(fd, EVIOCGSW(sizeof(sw)), sw) >= 0)
++                hp_sw_bits |= sw[0] & HP_SW_MASK;
++        }
++    }
++}
++
++void button_close_device(void)
++{
++    for (int i = 0; i < NR_EVDEVS; i++) {
++        if (fds[i].fd >= 0) {
++            close(fds[i].fd);
++            fds[i].fd = -1;
++        }
++    }
++    nfds = 0;
++}
++
++int button_read_device(void)
++{
++    struct input_event ev;
++    while (nfds > 0 && poll(fds, nfds, 0) > 0) {
++        for (int i = 0; i < nfds; i++) {
++            if (fds[i].fd < 0 || !(fds[i].revents & POLLIN))
++                continue;
++            while (read(fds[i].fd, &ev, sizeof(ev)) == (ssize_t)sizeof(ev)) {
++                if (ev.type == EV_KEY) {
++                    int b = map_keycode(ev.code);
++                    if (b) {
++                        if (ev.value)
++                            button_bitmap |= b;
++                        else
++                            button_bitmap &= ~b;
++                    }
++                } else if (ev.type == EV_SW &&
++                           (ev.code == SW_HEADPHONE_INSERT ||
++                            ev.code == SW_MICROPHONE_INSERT ||
++                            ev.code == SW_LINEOUT_INSERT ||
++                            ev.code == SW_JACK_PHYSICAL_INSERT)) {
++                    bool prev = hp_sw_bits != 0;
++                    if (ev.value)
++                        hp_sw_bits |= (1UL << ev.code);
++                    else
++                        hp_sw_bits &= ~(1UL << ev.code);
++                    if ((hp_sw_bits != 0) != prev) {
++#ifdef HAVE_NOKIA6300_LINUX_CODEC
++                        nokia6300_audio_check_output();
++#endif
++                    }
++                }
++            }
++        }
++    }
++    return button_bitmap;
++}
++
++bool headphones_inserted(void)
++{
++    int st = 0;
++    if (sysfs_get_int("/sys/class/switch/h2w/state", &st))
++        return st != 0;
++    if (sysfs_get_int("/sys/class/switch/headset/state", &st))
++        return st != 0;
++    return hp_sw_bits != 0;
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/button-target.h b/firmware/target/hosted/nokia/nokia6300/button-target.h
+new file mode 100644
+index 0000000..3725af1
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/button-target.h
+@@ -0,0 +1,26 @@
++#ifndef _BUTTON_TARGET_H_
++#define _BUTTON_TARGET_H_
++
++#include <stdbool.h>
++#include "config.h"
++
++#define BUTTON_POWER     0x00000001
++#define BUTTON_BACK      0x00000002
++#define BUTTON_PLAY      0x00000004
++#define BUTTON_LEFT      0x00000008
++#define BUTTON_UP        0x00000010
++#define BUTTON_DOWN      0x00000020
++#define BUTTON_RIGHT     0x00000040
++#define BUTTON_VOL_DOWN  0x00000080
++#define BUTTON_VOL_UP    0x00000100
++#define BUTTON_MENU      0x00000200
++#define BUTTON_CALL      0x00000400
++
++#define BUTTON_MAIN      0x000007ff
++
++#define POWEROFF_BUTTON  BUTTON_POWER
++#define POWEROFF_COUNT   25
++
++void button_close_device(void);
++
++#endif
+diff --git a/firmware/target/hosted/nokia/nokia6300/debug-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/debug-nokia6300.c
+new file mode 100644
+index 0000000..9a1c295
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/debug-nokia6300.c
+@@ -0,0 +1,11 @@
++#include <stdbool.h>
++
++bool dbg_hw_info(void)
++{
++    return false;
++}
++
++bool dbg_ports(void)
++{
++    return false;
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/kernel-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/kernel-nokia6300.c
+new file mode 100644
+index 0000000..c3ff7d7
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/kernel-nokia6300.c
+@@ -0,0 +1,126 @@
++#include <errno.h>
++#include <pthread.h>
++#include <signal.h>
++#include <stdbool.h>
++#include <stdlib.h>
++#include <string.h>
++#include <time.h>
++#include <unistd.h>
++
++#include "config.h"
++#include "system.h"
++#include "kernel.h"
++#include "button.h"
++#include "audio.h"
++#include "panic.h"
++#include "timer.h"
++
++void interrupt(void);
++
++static pthread_cond_t wfi_cond = PTHREAD_COND_INITIALIZER;
++static pthread_mutex_t wfi_mtx = PTHREAD_MUTEX_INITIALIZER;
++static unsigned int tick_ms = 10;
++
++static void *tick_thread(void *arg)
++{
++    (void)arg;
++    struct timespec ts;
++    ts.tv_sec = tick_ms / 1000;
++    ts.tv_nsec = (long)(tick_ms % 1000) * 1000000L;
++    for (;;) {
++        nanosleep(&ts, NULL);
++        call_tick_tasks();
++        interrupt();
++    }
++    return NULL;
++}
++
++void wait_for_interrupt(void)
++{
++    pthread_cond_wait(&wfi_cond, &wfi_mtx);
++}
++
++void interrupt(void)
++{
++    pthread_cond_signal(&wfi_cond);
++}
++
++void tick_start(unsigned int interval_in_ms)
++{
++    tick_ms = interval_in_ms ? interval_in_ms : 10;
++    pthread_mutex_lock(&wfi_mtx);
++    pthread_t th;
++    pthread_attr_t attr;
++    pthread_attr_init(&attr);
++    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
++    if (pthread_create(&th, &attr, tick_thread, NULL) != 0)
++        panicf("%s(): %s\n", __func__, strerror(errno));
++    pthread_attr_destroy(&attr);
++}
++
++#define cycles_to_microseconds(cycles) \
++    ((int)((10000 * (cycles)) / (TIMER_FREQ / 100)))
++
++static pthread_t timer_th;
++static bool timer_running = false;
++static int timer_prio = -1;
++static long timer_us = 10000;
++void (*global_unreg_callback)(void);
++void (*global_timer_callback)(void);
++
++static void *timer_thread(void *arg)
++{
++    (void)arg;
++    while (timer_running) {
++        long us = timer_us;
++        if (us < 100)
++            us = 100;
++        struct timespec ts;
++        ts.tv_sec = us / 1000000L;
++        ts.tv_nsec = (us % 1000000L) * 1000L;
++        nanosleep(&ts, NULL);
++        if (timer_running && global_timer_callback)
++            global_timer_callback();
++    }
++    return NULL;
++}
++
++bool timer_register(int reg_prio, void (*unregister_callback)(void),
++                    long cycles, void (*timer_callback)(void))
++{
++    long in_us = cycles_to_microseconds(cycles);
++    if (reg_prio <= timer_prio || in_us <= 0)
++        return false;
++    if (timer_prio >= 0) {
++        if (global_unreg_callback)
++            global_unreg_callback();
++        timer_running = false;
++        pthread_join(timer_th, NULL);
++    }
++    timer_us = in_us;
++    global_timer_callback = timer_callback;
++    global_unreg_callback = unregister_callback;
++    timer_prio = reg_prio;
++    timer_running = true;
++    return pthread_create(&timer_th, NULL, timer_thread, NULL) == 0;
++}
++
++bool timer_set_period(long cycles)
++{
++    long in_us = cycles_to_microseconds(cycles);
++    if (in_us <= 0)
++        return false;
++    timer_us = in_us;
++    return true;
++}
++
++void timer_unregister(void)
++{
++    if (timer_prio >= 0) {
++        timer_running = false;
++        pthread_join(timer_th, NULL);
++        global_timer_callback = NULL;
++        global_unreg_callback = NULL;
++        timer_prio = -1;
++    }
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/lcd-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/lcd-nokia6300.c
+new file mode 100644
+index 0000000..20c9051
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/lcd-nokia6300.c
+@@ -0,0 +1,238 @@
++#ifndef _GNU_SOURCE
++#define _GNU_SOURCE
++#endif
++#include <fcntl.h>
++#include <linux/fb.h>
++#include <pthread.h>
++#include <sched.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <unistd.h>
++#include "config.h"
++#include "lcd.h"
++#include "lcd-target.h"
++#include "panic.h"
++#include "system.h"
++
++static int fb_fd = -1;
++static struct fb_var_screeninfo vinfo;
++static struct fb_fix_screeninfo finfo;
++static uint8_t *fb_mem = NULL;
++static bool lcd_on = false;
++static pthread_mutex_t blank_mtx = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t blank_cond = PTHREAD_COND_INITIALIZER;
++static pthread_t blank_tid;
++static int blank_thread_up = 0;
++static int blank_pending = 0;
++static int blank_target = FB_BLANK_UNBLANK;
++
++static void *fb_blank_worker(void *arg)
++{
++    (void)arg;
++    cpu_set_t set;
++    CPU_ZERO(&set);
++    CPU_SET(0, &set);
++    sched_setaffinity(0, sizeof(set), &set);
++    pthread_mutex_lock(&blank_mtx);
++    while (blank_thread_up) {
++        while (blank_thread_up && !blank_pending)
++            pthread_cond_wait(&blank_cond, &blank_mtx);
++        if (!blank_thread_up)
++            break;
++        int mode = blank_target;
++        blank_pending = 0;
++        int fd = fb_fd;
++        pthread_mutex_unlock(&blank_mtx);
++        if (fd >= 0)
++            ioctl(fd, FBIOBLANK, mode);
++        pthread_mutex_lock(&blank_mtx);
++    }
++    pthread_mutex_unlock(&blank_mtx);
++    return NULL;
++}
++
++static void request_blank(int mode)
++{
++    pthread_mutex_lock(&blank_mtx);
++    if (blank_thread_up) {
++        blank_target = mode;
++        blank_pending = 1;
++        pthread_cond_signal(&blank_cond);
++        pthread_mutex_unlock(&blank_mtx);
++        return;
++    }
++    pthread_mutex_unlock(&blank_mtx);
++    if (fb_fd >= 0)
++        ioctl(fb_fd, FBIOBLANK, mode);
++}
++
++bool lcd_active(void)
++{
++    return lcd_on;
++}
++
++void lcd_set_active(bool active)
++{
++    lcd_on = active;
++}
++
++static void fb_flush(void)
++{
++    if (fb_fd < 0)
++        return;
++    vinfo.xoffset = 0;
++    vinfo.yoffset = 0;
++    vinfo.activate = FB_ACTIVATE_NOW | FB_ACTIVATE_FORCE;
++    ioctl(fb_fd, FBIOPAN_DISPLAY, &vinfo);
++}
++
++static void blit_rect(int x, int y, int width, int height)
++{
++    if (!fb_mem || x < 0 || y < 0 || width <= 0 || height <= 0)
++        return;
++    if (x + width > LCD_WIDTH)
++        width = LCD_WIDTH - x;
++    if (y + height > LCD_HEIGHT)
++        height = LCD_HEIGHT - y;
++    if (width <= 0 || height <= 0)
++        return;
++
++    int bpp = (int)vinfo.bits_per_pixel;
++    int stride = (int)finfo.line_length;
++
++    if (bpp == 16 && vinfo.red.offset == 11 && vinfo.green.offset == 5 && vinfo.blue.offset == 0) {
++        for (int row = 0; row < height; row++) {
++            uint16_t *dst = (uint16_t *)(fb_mem + (y + row) * stride) + x;
++            const fb_data *src = FBADDR(x, y + row);
++            memcpy(dst, src, (size_t)width * 2);
++        }
++    } else if (bpp == 16) {
++        for (int row = 0; row < height; row++) {
++            uint16_t *dst = (uint16_t *)(fb_mem + (y + row) * stride) + x;
++            const fb_data *src = FBADDR(x, y + row);
++            for (int col = 0; col < width; col++) {
++                uint16_t p = src[col];
++                uint32_t r = (p >> 11) & 0x1f;
++                uint32_t g = (p >> 5) & 0x3f;
++                uint32_t b = p & 0x1f;
++                dst[col] = (uint16_t)((r << vinfo.red.offset) |
++                                      (g << vinfo.green.offset) |
++                                      (b << vinfo.blue.offset));
++            }
++        }
++    } else if (bpp == 32) {
++        for (int row = 0; row < height; row++) {
++            uint32_t *dst = (uint32_t *)(fb_mem + (y + row) * stride) + x;
++            const fb_data *src = FBADDR(x, y + row);
++            for (int col = 0; col < width; col++) {
++                uint16_t p = src[col];
++                uint32_t r = ((p >> 11) & 0x1f) * 255 / 31;
++                uint32_t g = ((p >> 5) & 0x3f) * 255 / 63;
++                uint32_t b = (p & 0x1f) * 255 / 31;
++                dst[col] = (r << vinfo.red.offset) |
++                           (g << vinfo.green.offset) |
++                           (b << vinfo.blue.offset) |
++                           (0xffu << vinfo.transp.offset);
++            }
++        }
++    } else if (bpp == 24) {
++        int ro = vinfo.red.offset / 8;
++        int go = vinfo.green.offset / 8;
++        int bo = vinfo.blue.offset / 8;
++        for (int row = 0; row < height; row++) {
++            uint8_t *dst = fb_mem + (y + row) * stride + x * 3;
++            const fb_data *src = FBADDR(x, y + row);
++            for (int col = 0; col < width; col++) {
++                uint16_t p = src[col];
++                dst[col * 3 + ro] = (uint8_t)(((p >> 11) & 0x1f) * 255 / 31);
++                dst[col * 3 + go] = (uint8_t)(((p >> 5) & 0x3f) * 255 / 63);
++                dst[col * 3 + bo] = (uint8_t)((p & 0x1f) * 255 / 31);
++            }
++        }
++    }
++    fb_flush();
++}
++
++void lcd_init_device(void)
++{
++    fb_fd = open("/dev/graphics/fb0", O_RDWR | O_CLOEXEC);
++    if (fb_fd < 0)
++        fb_fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
++    if (fb_fd < 0)
++        panicf("Cannot open fb0");
++    if (ioctl(fb_fd, FBIOGET_FSCREENINFO, &finfo) < 0)
++        panicf("FBIOGET_FSCREENINFO failed");
++    if (ioctl(fb_fd, FBIOGET_VSCREENINFO, &vinfo) < 0)
++        panicf("FBIOGET_VSCREENINFO failed");
++    ioctl(fb_fd, FBIOBLANK, FB_BLANK_UNBLANK);
++    fb_mem = mmap(NULL, finfo.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fb_fd, 0);
++    if (fb_mem == MAP_FAILED) {
++        fb_mem = NULL;
++        panicf("mmap /dev/fb0 failed");
++    }
++    memset(fb_mem, 0, finfo.smem_len);
++    fb_flush();
++    lcd_set_active(true);
++    pthread_mutex_lock(&blank_mtx);
++    blank_pending = 0;
++    blank_thread_up = 1;
++    if (pthread_create(&blank_tid, NULL, fb_blank_worker, NULL) != 0)
++        blank_thread_up = 0;
++    pthread_mutex_unlock(&blank_mtx);
++}
++
++void lcd_shutdown(void)
++{
++    int wait_tid = 0;
++    pthread_mutex_lock(&blank_mtx);
++    if (blank_thread_up) {
++        blank_thread_up = 0;
++        pthread_cond_broadcast(&blank_cond);
++        wait_tid = 1;
++    }
++    pthread_mutex_unlock(&blank_mtx);
++    if (wait_tid)
++        pthread_join(blank_tid, NULL);
++    if (fb_mem) {
++        munmap(fb_mem, finfo.smem_len);
++        fb_mem = NULL;
++    }
++    if (fb_fd >= 0) {
++        close(fb_fd);
++        fb_fd = -1;
++    }
++}
++
++void lcd_enable(bool on)
++{
++    if (fb_fd < 0 || lcd_active() == on)
++        return;
++    lcd_set_active(on);
++    if (on) {
++        send_event(LCD_EVENT_ACTIVATION, NULL);
++        request_blank(FB_BLANK_UNBLANK);
++        lcd_update();
++    } else {
++        if (fb_mem)
++            memset(fb_mem, 0, finfo.smem_len);
++        fb_flush();
++        request_blank(FB_BLANK_POWERDOWN);
++    }
++}
++
++void lcd_update(void)
++{
++    if (!lcd_active())
++        return;
++    blit_rect(0, 0, LCD_WIDTH, LCD_HEIGHT);
++}
++
++void lcd_update_rect(int x, int y, int width, int height)
++{
++    if (!lcd_active())
++        return;
++    blit_rect(x, y, width, height);
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/lcd-target.h b/firmware/target/hosted/nokia/nokia6300/lcd-target.h
+new file mode 100644
+index 0000000..787997b
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/lcd-target.h
+@@ -0,0 +1,9 @@
++#ifndef __LCD_TARGET_H__
++#define __LCD_TARGET_H__
++
++#define LCD_OPTIMIZED_UPDATE
++#define LCD_OPTIMIZED_UPDATE_RECT
++
++extern void lcd_set_active(bool active);
++
++#endif
+diff --git a/firmware/target/hosted/nokia/nokia6300/nokia6300_codec.c b/firmware/target/hosted/nokia/nokia6300/nokia6300_codec.c
+new file mode 100644
+index 0000000..795ce25
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/nokia6300_codec.c
+@@ -0,0 +1,210 @@
++#include <pthread.h>
++#include <stdbool.h>
++#include "config.h"
++#include "audio.h"
++#include "audiohw.h"
++#include "button.h"
++#include "system.h"
++#include "alsa-controls.h"
++#include "pcm-alsa.h"
++
++static pthread_mutex_t codec_mtx = PTHREAD_MUTEX_INITIALIZER;
++static int hw_init = 0;
++static int muted = -1;
++static int last_hp = -1;
++static long last_rx1 = -1;
++static long last_rx2 = -1;
++static long last_rx3 = -1;
++static int vol_l_hw = -240;
++static int vol_r_hw = -240;
++
++static void safe_set_enum(const char *name, const char *val)
++{
++    if (alsa_has_control(name) && alsa_controls_find_enum(name, val) >= 0)
++        alsa_controls_set_enum(name, val);
++}
++
++static void safe_set_int(const char *name, long val)
++{
++    int cnt = 0;
++    long vals[8];
++    if (!alsa_has_control(name))
++        return;
++    alsa_controls_get_info(name, &cnt);
++    if (cnt <= 0 || cnt > 8)
++        return;
++    for (int i = 0; i < cnt; i++)
++        vals[i] = val;
++    alsa_controls_set_ints(name, cnt, vals);
++}
++
++static void safe_set_bool(const char *name, bool val)
++{
++    int cnt = 0;
++    long vals[8];
++    if (!alsa_has_control(name))
++        return;
++    alsa_controls_get_info(name, &cnt);
++    if (cnt <= 0 || cnt > 8)
++        return;
++    for (int i = 0; i < cnt; i++)
++        vals[i] = val ? 1 : 0;
++    alsa_controls_set(name, SND_CTL_ELEM_TYPE_BOOLEAN, (unsigned)cnt, vals);
++}
++
++static long vol_to_rx(int vol_cb)
++{
++    if (muted == 1 || vol_cb <= -740)
++        return 0;
++    long v = 84 + vol_cb / 10;
++    if (v < 0)
++        v = 0;
++    if (v > 84)
++        v = 84;
++    return v;
++}
++
++static void apply_rx_vol(void)
++{
++    long l = vol_to_rx(vol_l_hw);
++    long r = vol_to_rx(vol_r_hw);
++    long spk = (l + r) / 2;
++    if (l != last_rx1) {
++        safe_set_int("RX1 Digital Volume", l);
++        last_rx1 = l;
++    }
++    if (r != last_rx2) {
++        safe_set_int("RX2 Digital Volume", r);
++        last_rx2 = r;
++    }
++    if (spk != last_rx3) {
++        safe_set_int("RX3 Digital Volume", spk);
++        last_rx3 = spk;
++    }
++}
++
++static void apply_route(bool hp)
++{
++    if (!hw_init)
++        return;
++    safe_set_bool("PRI_MI2S_RX Audio Mixer MultiMedia1", true);
++    safe_set_enum("MI2S_RX SampleRate", "KHZ_48");
++    safe_set_enum("MI2S_RX Format", "S16_LE");
++    last_rx1 = -1;
++    last_rx2 = -1;
++    last_rx3 = -1;
++    apply_rx_vol();
++    if (hp) {
++        safe_set_enum("Speaker Boost", "DISABLE");
++        safe_set_enum("Ext Spk Boost", "DISABLE");
++        safe_set_enum("SPK", "ZERO");
++        safe_set_enum("RX3 MIX1 INP1", "ZERO");
++        safe_set_bool("RX1 HPF Switch", false);
++        safe_set_bool("RX2 HPF Switch", false);
++        safe_set_enum("MI2S_RX Channels", "Two");
++        safe_set_enum("RX1 MIX1 INP1", "RX1");
++        safe_set_enum("RX2 MIX1 INP1", "RX2");
++        safe_set_enum("RDAC2 MUX", "RX2");
++        safe_set_enum("HPHL", "Switch");
++        safe_set_enum("HPHR", "Switch");
++    } else {
++        safe_set_enum("HPHL", "ZERO");
++        safe_set_enum("HPHR", "ZERO");
++        safe_set_enum("RX1 MIX1 INP1", "ZERO");
++        safe_set_enum("RX2 MIX1 INP1", "ZERO");
++        safe_set_enum("RDAC2 MUX", "ZERO");
++        safe_set_enum("MI2S_RX Channels", "One");
++        safe_set_enum("RX3 HPF cut off", "MIN_3DB_150Hz");
++        safe_set_bool("RX3 HPF Switch", true);
++        safe_set_enum("RX3 MIX1 INP1", "RX1");
++        safe_set_enum("SPK", "Switch");
++        safe_set_enum("Speaker Boost", "DISABLE");
++        safe_set_enum("Ext Spk Boost", "DISABLE");
++    }
++}
++
++void nokia6300_audio_check_output(void)
++{
++    pthread_mutex_lock(&codec_mtx);
++    if (hw_init) {
++        int hp = headphones_inserted() ? 1 : 0;
++        if (hp != last_hp) {
++            last_hp = hp;
++            apply_route(hp != 0);
++        }
++    }
++    pthread_mutex_unlock(&codec_mtx);
++}
++
++void audiohw_mute(int mute)
++{
++    int m = mute ? 1 : 0;
++    pthread_mutex_lock(&codec_mtx);
++    if (hw_init && muted != m) {
++        muted = m;
++        if (!m) {
++            int hp = headphones_inserted() ? 1 : 0;
++            if (hp != last_hp) {
++                last_hp = hp;
++                apply_route(hp != 0);
++            }
++        }
++        apply_rx_vol();
++    }
++    pthread_mutex_unlock(&codec_mtx);
++}
++
++void audiohw_preinit(void)
++{
++    pthread_mutex_lock(&codec_mtx);
++    pcm_alsa_set_playback_device("hw:0,0");
++    alsa_controls_init("hw:0");
++    hw_init = 1;
++    muted = 0;
++    last_hp = -1;
++    last_rx1 = -1;
++    last_rx2 = -1;
++    last_rx3 = -1;
++    apply_rx_vol();
++    pthread_mutex_unlock(&codec_mtx);
++}
++
++void audiohw_postinit(void)
++{
++    nokia6300_audio_check_output();
++}
++
++void audiohw_close(void)
++{
++    pthread_mutex_lock(&codec_mtx);
++    if (hw_init) {
++        muted = 1;
++        apply_rx_vol();
++        safe_set_enum("SPK", "ZERO");
++        safe_set_enum("HPHL", "ZERO");
++        safe_set_enum("HPHR", "ZERO");
++        hw_init = 0;
++        last_hp = -1;
++        alsa_controls_close();
++    }
++    pthread_mutex_unlock(&codec_mtx);
++}
++
++void audiohw_set_frequency(int fsel)
++{
++    (void)fsel;
++}
++
++void audiohw_set_volume(int vol_l, int vol_r)
++{
++    if (vol_l < -740) vol_l = -740;
++    if (vol_l > 0) vol_l = 0;
++    if (vol_r < -740) vol_r = -740;
++    if (vol_r > 0) vol_r = 0;
++    pthread_mutex_lock(&codec_mtx);
++    vol_l_hw = vol_l;
++    vol_r_hw = vol_r;
++    if (hw_init)
++        apply_rx_vol();
++    pthread_mutex_unlock(&codec_mtx);
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/powermgmt-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/powermgmt-nokia6300.c
+new file mode 100644
+index 0000000..f126ba6
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/powermgmt-nokia6300.c
+@@ -0,0 +1,13 @@
++#include "powermgmt.h"
++#include "power.h"
++
++unsigned short battery_level_disksafe = 3450;
++unsigned short battery_level_shutoff = 3350;
++
++unsigned short percent_to_volt_discharge[11] = {
++    3350, 3620, 3680, 3720, 3760, 3800, 3860, 3930, 4020, 4120, 4250
++};
++
++unsigned short percent_to_volt_charge[11] = {
++    3450, 3720, 3790, 3840, 3880, 3930, 3990, 4050, 4130, 4220, 4320
++};
+diff --git a/firmware/target/hosted/nokia/nokia6300/rtc-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/rtc-nokia6300.c
+new file mode 100644
+index 0000000..9e7f208
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/rtc-nokia6300.c
+@@ -0,0 +1,86 @@
++#include <fcntl.h>
++#include <stdbool.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/time.h>
++#include <time.h>
++#include <unistd.h>
++#include "config.h"
++#include "rtc.h"
++
++#define RTC_EPOCH_SYSFS "/sys/class/rtc/rtc0/since_epoch"
++#define RTC_OFFSET_FILE "/cache/rockbox_root/.rockbox/rtc_offset"
++
++static bool read_ll_file(const char *path, long long *out)
++{
++    char buf[64];
++    int fd = open(path, O_RDONLY | O_CLOEXEC);
++    if (fd < 0)
++        return false;
++    ssize_t n = read(fd, buf, sizeof(buf) - 1);
++    close(fd);
++    if (n <= 0)
++        return false;
++    buf[n] = '\0';
++    char *end = NULL;
++    long long v = strtoll(buf, &end, 10);
++    if (end == buf)
++        return false;
++    *out = v;
++    return true;
++}
++
++static bool write_ll_file(const char *path, long long val)
++{
++    char buf[64];
++    int len = snprintf(buf, sizeof(buf), "%lld\n", val);
++    if (len <= 0 || len >= (int)sizeof(buf))
++        return false;
++    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
++    if (fd < 0)
++        return false;
++    ssize_t wr = write(fd, buf, (size_t)len);
++    fsync(fd);
++    close(fd);
++    return wr == len;
++}
++
++void rtc_init(void)
++{
++    long long hw_sec = 0;
++    long long offset = 0;
++    tzset();
++    if (time(NULL) < 1577836800LL &&
++        read_ll_file(RTC_EPOCH_SYSFS, &hw_sec) &&
++        read_ll_file(RTC_OFFSET_FILE, &offset)) {
++        struct timeval tv;
++        tv.tv_sec = (time_t)(hw_sec + offset);
++        tv.tv_usec = 0;
++        settimeofday(&tv, NULL);
++    }
++}
++
++int rtc_read_datetime(struct tm *tm)
++{
++    time_t now = time(NULL);
++    localtime_r(&now, tm);
++    return 0;
++}
++
++int rtc_write_datetime(const struct tm *tm)
++{
++    struct tm copy = *tm;
++    struct timeval tv;
++    time_t t = mktime(&copy);
++    if (t == (time_t)-1)
++        return -1;
++    tv.tv_sec = t;
++    tv.tv_usec = 0;
++    if (settimeofday(&tv, NULL) < 0)
++        return -1;
++    long long hw_sec = 0;
++    if (read_ll_file(RTC_EPOCH_SYSFS, &hw_sec))
++        write_ll_file(RTC_OFFSET_FILE, (long long)t - hw_sec);
++    return 0;
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/system-nokia6300.c b/firmware/target/hosted/nokia/nokia6300/system-nokia6300.c
+new file mode 100644
+index 0000000..0e2d173
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/system-nokia6300.c
+@@ -0,0 +1,124 @@
++#ifndef _GNU_SOURCE
++#define _GNU_SOURCE
++#endif
++#include <sched.h>
++#include <signal.h>
++#include <stdbool.h>
++#include <string.h>
++#include <sys/reboot.h>
++#include <ucontext.h>
++#include <unistd.h>
++#include "backlight-target.h"
++#include "button.h"
++#include "config.h"
++#include "mv.h"
++#include "filesystem-hosted.h"
++#include "font.h"
++#include "lcd.h"
++#include "power.h"
++#include "system.h"
++
++uintptr_t *stackbegin;
++uintptr_t *stackend;
++
++static void sig_handler(int sig, siginfo_t *siginfo, void *context)
++{
++    ucontext_t *uc = (ucontext_t *)context;
++    unsigned long pc = uc ? (unsigned long)uc->uc_mcontext.arm_pc : 0;
++    unsigned long sp = uc ? (unsigned long)uc->uc_mcontext.arm_sp : 0;
++
++    lcd_set_backdrop(NULL);
++    lcd_set_drawinfo(DRMODE_SOLID, LCD_BLACK, LCD_WHITE);
++    lcd_setfont(FONT_SYSFIXED);
++    lcd_set_viewport(NULL);
++    lcd_clear_display();
++    lcd_putsf(0, 0, "%s at %08lx", strsignal(sig), pc);
++    lcd_putsf(0, 1, "sp %08lx", sp);
++    if (sig == SIGILL || sig == SIGFPE || sig == SIGSEGV || sig == SIGBUS || sig == SIGTRAP)
++        lcd_putsf(0, 2, "addr %p", siginfo ? siginfo->si_addr : NULL);
++    lcd_update();
++    system_exception_wait();
++    system_reboot();
++    for (;;)
++        usleep(10000);
++}
++
++void system_init(void)
++{
++    int s;
++    stackbegin = stackend = (uintptr_t *)&s;
++    struct sigaction sa;
++    memset(&sa, 0, sizeof(sa));
++    sigfillset(&sa.sa_mask);
++    sa.sa_flags = SA_SIGINFO;
++    sa.sa_sigaction = &sig_handler;
++    sigaction(SIGILL, &sa, NULL);
++    sigaction(SIGABRT, &sa, NULL);
++    sigaction(SIGFPE, &sa, NULL);
++    sigaction(SIGSEGV, &sa, NULL);
++    sigaction(SIGBUS, &sa, NULL);
++    signal(SIGPIPE, SIG_IGN);
++    cpu_set_t set;
++    CPU_ZERO(&set);
++    CPU_SET(0, &set);
++    CPU_SET(1, &set);
++    CPU_SET(2, &set);
++    sched_setaffinity(0, sizeof(set), &set);
++}
++
++void power_off(void)
++{
++    backlight_hw_off();
++    button_close_device();
++    sync();
++    reboot(RB_POWER_OFF);
++    for (;;)
++        usleep(10000);
++}
++
++void system_reboot(void)
++{
++    backlight_hw_off();
++    button_close_device();
++    sync();
++    reboot(RB_AUTOBOOT);
++    for (;;)
++        usleep(10000);
++}
++
++void system_exception_wait(void)
++{
++    backlight_hw_on();
++    backlight_hw_brightness(DEFAULT_BRIGHTNESS_SETTING);
++    while (button_read_device() != 0) {}
++    while (button_read_device() == 0) {}
++    while (button_read_device() != 0) {}
++    while (button_read_device() == 0) {}
++}
++
++bool hostfs_removable(IF_MD_NONVOID(int drive))
++{
++    return false;
++}
++
++bool hostfs_present(IF_MD_NONVOID(int drive))
++{
++    return true;
++}
++
++int hostfs_init(void)
++{
++    return 0;
++}
++
++int hostfs_flush(void)
++{
++    sync();
++    return 0;
++}
++
++int volume_partition(int volume)
++{
++    (void)volume;
++    return 0;
++}
+diff --git a/firmware/target/hosted/nokia/nokia6300/system-target.h b/firmware/target/hosted/nokia/nokia6300/system-target.h
+new file mode 100644
+index 0000000..d82956a
+--- /dev/null
++++ b/firmware/target/hosted/nokia/nokia6300/system-target.h
+@@ -0,0 +1,9 @@
++#ifndef __SYSTEM_TARGET_H__
++#define __SYSTEM_TARGET_H__
++
++#include "kernel-unix.h"
++#include "system-hosted.h"
++
++#define NEED_GENERIC_BYTESWAPS
++
++#endif
+diff --git a/firmware/target/hosted/pcm-alsa.c b/firmware/target/hosted/pcm-alsa.c
+index 10b379b..d62e128 100644
+--- a/firmware/target/hosted/pcm-alsa.c
++++ b/firmware/target/hosted/pcm-alsa.c
+@@ -31,6 +31,9 @@
+  * TODO: Rewrite this to properly use multithreading and/or direct mmap()
+  */
+ 
++#ifndef _GNU_SOURCE
++#define _GNU_SOURCE
++#endif
+ #include "autoconf.h"
+ 
+ #include <stdlib.h>
+@@ -57,6 +60,14 @@
+ 
+ #include <pthread.h>
+ #include <signal.h>
++#ifdef NOKIA_LINUX
++#include <sched.h>
++#include <poll.h>
++#include <fcntl.h>
++#include <unistd.h>
++#include <errno.h>
++#include "button.h"
++#endif
+ 
+ /* plughw:0,0 works with both, however "default" is recommended.
+  * default doesnt seem to work with async callback but doesn't break
+@@ -97,9 +108,55 @@ static size_t       pcm_size = 0;
+ 
+ static unsigned int xruns = 0;
+ 
++#ifdef NOKIA_LINUX
++static pthread_mutex_t play_mtx = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t play_cond = PTHREAD_COND_INITIALIZER;
++static pthread_t play_tid;
++static int play_thread_started = 0;
++static int play_active = 0;
++static int play_exit = 0;
++static int play_busy = 0;
++static int wake_pipe[2] = {-1, -1};
++static const unsigned long nokia_hw_samprs[] = { SAMPR_48 };
++static float spk_hpf_z[2][2][2];
++
++static void spk_hpf_reset(void)
++{
++    memset(spk_hpf_z, 0, sizeof(spk_hpf_z));
++}
++
++static void spk_hpf_process(int16_t *buf, snd_pcm_sframes_t nframes)
++{
++    if (headphones_inserted()) {
++        spk_hpf_reset();
++        return;
++    }
++    const float b0 = 0.9681232f;
++    const float b1 = -1.9362464f;
++    const float b2 = 0.9681232f;
++    const float a1 = -1.9352295f;
++    const float a2 = 0.9372625f;
++    for (snd_pcm_sframes_t i = 0; i < nframes; i++) {
++        for (int ch = 0; ch < 2; ch++) {
++            float x = (float)buf[i * 2 + ch];
++            for (int st = 0; st < 2; st++) {
++                float y = b0 * x + spk_hpf_z[st][ch][0];
++                spk_hpf_z[st][ch][0] = b1 * x - a1 * y + spk_hpf_z[st][ch][1];
++                spk_hpf_z[st][ch][1] = b2 * x - a2 * y;
++                x = y;
++            }
++            long v = (long)(x >= 0.0f ? x + 0.5f : x - 0.5f);
++            if (v < -32768L) v = -32768L;
++            if (v > 32767L) v = 32767L;
++            buf[i * 2 + ch] = (int16_t)v;
++        }
++    }
++}
++#else
+ static snd_async_handler_t *ahandler = NULL;
+-static pthread_mutex_t pcm_mtx;
+ static long signal_stack[SIGSTKSZ/sizeof(long)];
++#endif
++static pthread_mutex_t pcm_mtx;
+ 
+ static const char *playback_dev = DEFAULT_PLAYBACK_DEVICE;
+ 
+@@ -137,6 +194,11 @@ static int set_hwparams(snd_pcm_t *handle, unsigned long sampr)
+        Note these are in FRAMES, and are sized to be about 8.5ms
+        for the buffer and 2.1ms for the period
+      */
++#ifdef NOKIA_LINUX
++    (void)sampr;
++    buffer_size = MIX_FRAME_SAMPLES * 16;
++    period_size = MIX_FRAME_SAMPLES * 2;
++#else
+     if (sampr > SAMPR_96) {
+         buffer_size = MIX_FRAME_SAMPLES * 4 * 4;
+         period_size = MIX_FRAME_SAMPLES * 4;
+@@ -147,6 +209,7 @@ static int set_hwparams(snd_pcm_t *handle, unsigned long sampr)
+         buffer_size = MIX_FRAME_SAMPLES * 4;
+         period_size = MIX_FRAME_SAMPLES;
+     }
++#endif
+ 
+     /* choose all parameters */
+     err = snd_pcm_hw_params_any(handle, params);
+@@ -381,6 +444,168 @@ static bool copy_frames(bool first)
+     return true;
+ }
+ 
++#ifdef NOKIA_LINUX
++static void wake_play_thread(void)
++{
++    char c = 1;
++    if (wake_pipe[1] >= 0) {
++        ssize_t r = write(wake_pipe[1], &c, 1);
++        (void)r;
++    }
++}
++
++static void drain_wake_pipe(void)
++{
++    char buf[16];
++    if (wake_pipe[0] >= 0) {
++        while (read(wake_pipe[0], buf, sizeof(buf)) > 0) {}
++    }
++}
++
++static void nokia_pause_play_thread(void)
++{
++    pthread_mutex_lock(&play_mtx);
++    play_active = 0;
++    wake_play_thread();
++    pthread_cond_broadcast(&play_cond);
++    if (play_thread_started && !pthread_equal(pthread_self(), play_tid)) {
++        while (play_busy)
++            pthread_cond_wait(&play_cond, &play_mtx);
++    }
++    pthread_mutex_unlock(&play_mtx);
++}
++
++static void nokia_start_play_thread(void)
++{
++    pthread_mutex_lock(&play_mtx);
++    play_active = 1;
++    pthread_cond_signal(&play_cond);
++    pthread_mutex_unlock(&play_mtx);
++}
++
++static void *alsa_play_thread(void *arg)
++{
++    (void)arg;
++    cpu_set_t set;
++    CPU_ZERO(&set);
++    CPU_SET(3, &set);
++    sched_setaffinity(0, sizeof(set), &set);
++    struct sched_param sp;
++    memset(&sp, 0, sizeof(sp));
++    sp.sched_priority = 80;
++    pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp);
++
++    while (1) {
++        pthread_mutex_lock(&play_mtx);
++        play_busy = 0;
++        pthread_cond_broadcast(&play_cond);
++        while (!play_active && !play_exit)
++            pthread_cond_wait(&play_cond, &play_mtx);
++        if (play_exit) {
++            pthread_mutex_unlock(&play_mtx);
++            break;
++        }
++        play_busy = 1;
++        pthread_mutex_unlock(&play_mtx);
++
++        drain_wake_pipe();
++
++        if (pthread_mutex_trylock(&pcm_mtx) != 0) {
++            usleep(1000);
++            continue;
++        }
++
++        struct pollfd pfds[5];
++        int npfds = 0;
++        int need_poll = 0;
++        int wrote = 0;
++
++        if (play_active && handle) {
++            snd_pcm_state_t state = snd_pcm_state(handle);
++            if (state == SND_PCM_STATE_XRUN) {
++                xruns++;
++                if (snd_pcm_prepare(handle) < 0)
++                    play_active = 0;
++            } else if (state == SND_PCM_STATE_SUSPENDED) {
++                if (snd_pcm_recover(handle, -ESTRPIPE, 0) < 0)
++                    play_active = 0;
++            } else if (state == SND_PCM_STATE_SETUP) {
++                if (snd_pcm_prepare(handle) < 0)
++                    play_active = 0;
++            }
++
++            while (play_active && handle) {
++                snd_pcm_sframes_t avail = snd_pcm_avail_update(handle);
++                if (avail == -EPIPE || avail == -ESTRPIPE) {
++                    xruns++;
++                    if (snd_pcm_recover(handle, avail, 0) < 0) {
++                        play_active = 0;
++                        break;
++                    }
++                    continue;
++                }
++                if (avail < 0)
++                    break;
++                if (avail < period_size) {
++                    need_poll = 1;
++                    break;
++                }
++                if (!copy_frames(false)) {
++                    pthread_mutex_lock(&play_mtx);
++                    play_active = 0;
++                    pthread_cond_broadcast(&play_cond);
++                    pthread_mutex_unlock(&play_mtx);
++                    break;
++                }
++                spk_hpf_process(frames, period_size);
++                int err = snd_pcm_writei(handle, frames, period_size);
++                if (err == -EPIPE || err == -ESTRPIPE) {
++                    xruns++;
++                    if (snd_pcm_recover(handle, err, 0) < 0)
++                        break;
++                    continue;
++                }
++                if (err < 0)
++                    break;
++                wrote = 1;
++            }
++
++            if (play_active && snd_pcm_state(handle) == SND_PCM_STATE_PREPARED)
++                snd_pcm_start(handle);
++
++            if (play_active && need_poll) {
++                int cnt = snd_pcm_poll_descriptors_count(handle);
++                if (cnt > 0 && cnt <= 4) {
++                    int got = snd_pcm_poll_descriptors(handle, pfds, (unsigned int)cnt);
++                    if (got > 0)
++                        npfds = got;
++                }
++            }
++        }
++
++        pthread_mutex_unlock(&pcm_mtx);
++
++        if (need_poll && npfds > 0) {
++            if (wake_pipe[0] >= 0) {
++                pfds[npfds].fd = wake_pipe[0];
++                pfds[npfds].events = POLLIN;
++                pfds[npfds].revents = 0;
++                npfds++;
++            }
++            poll(pfds, (nfds_t)npfds, 20);
++            if (!wrote)
++                usleep(1000);
++        } else {
++            pthread_mutex_lock(&play_mtx);
++            int still = play_active && !play_exit;
++            pthread_mutex_unlock(&play_mtx);
++            if (still && !wrote)
++                usleep(1000);
++        }
++    }
++    return NULL;
++}
++#else
+ static void async_callback(snd_async_handler_t *ahandler)
+ {
+     int err;
+@@ -496,11 +721,45 @@ static void async_callback(snd_async_handler_t *ahandler)
+ abort:
+     pthread_mutex_unlock(&pcm_mtx);
+ }
++#endif
+ 
+ static void close_hwdev(void)
+ {
+     logf("closedev (%p)", handle);
+ 
++#ifdef NOKIA_LINUX
++    int join_play = 0;
++    pthread_mutex_lock(&play_mtx);
++    if (play_thread_started) {
++        play_active = 0;
++        play_exit = 1;
++        wake_play_thread();
++        pthread_cond_broadcast(&play_cond);
++        join_play = 1;
++    }
++    pthread_mutex_unlock(&play_mtx);
++    if (join_play) {
++        pthread_join(play_tid, NULL);
++        play_thread_started = 0;
++        play_exit = 0;
++    }
++    if (wake_pipe[0] >= 0) {
++        close(wake_pipe[0]);
++        wake_pipe[0] = -1;
++    }
++    if (wake_pipe[1] >= 0) {
++        close(wake_pipe[1]);
++        wake_pipe[1] = -1;
++    }
++    if (handle) {
++        snd_pcm_drop(handle);
++#ifdef AUDIOHW_MUTE_ON_STOP
++        audiohw_mute(true);
++#endif
++        snd_pcm_close(handle);
++        handle = NULL;
++    }
++#else
+     if (handle) {
+         snd_pcm_drain(handle);
+ #ifdef AUDIOHW_MUTE_ON_STOP
+@@ -514,6 +773,7 @@ static void close_hwdev(void)
+ 
+         handle = NULL;
+     }
++#endif
+     current_alsa_device = NULL;
+ 
+ #ifdef HAVE_RECORDING
+@@ -557,6 +817,20 @@ static void open_hwdev(const char *device, snd_pcm_stream_t mode)
+     pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+     pthread_mutex_init(&pcm_mtx, &attr);
+ 
++#ifdef NOKIA_LINUX
++    if (pipe(wake_pipe) < 0)
++        panicf("Unable to create audio wake pipe");
++    fcntl(wake_pipe[0], F_SETFL, O_NONBLOCK);
++    fcntl(wake_pipe[1], F_SETFL, O_NONBLOCK);
++    fcntl(wake_pipe[0], F_SETFD, FD_CLOEXEC);
++    fcntl(wake_pipe[1], F_SETFD, FD_CLOEXEC);
++    play_active = 0;
++    play_exit = 0;
++    play_busy = 0;
++    if ((err = pthread_create(&play_tid, NULL, alsa_play_thread, NULL)) != 0)
++        panicf("Unable to create audio playback thread: %s", strerror(err));
++    play_thread_started = 1;
++#else
+     /* assign alternative stack for the signal handlers */
+     stack_t ss = {
+         .ss_sp = signal_stack,
+@@ -585,6 +859,7 @@ static void open_hwdev(const char *device, snd_pcm_stream_t mode)
+     {
+         panicf("Unable to install alternative signal stack: %s", strerror(err));
+     }
++#endif
+ 
+ #ifdef HAVE_RECORDING
+     current_alsa_mode = mode;
+@@ -619,7 +894,12 @@ static void sink_unlock(void)
+ 
+ static void sink_set_freq_nolock(uint16_t freq)
+ {
++#ifdef NOKIA_LINUX
++    (void)freq;
++    unsigned int sampr = nokia_hw_samprs[0];
++#else
+     unsigned int sampr = hw_freq_sampr[freq];
++#endif
+ 
+     logf("PCM DMA Settings %d %lu", last_sample_rate, sampr);
+ 
+@@ -629,6 +909,9 @@ static void sink_set_freq_nolock(uint16_t freq)
+ 
+ #ifdef AUDIOHW_MUTE_ON_SRATE_CHANGE
+         audiohw_mute(true);
++#endif
++#ifdef NOKIA_LINUX
++        nokia_pause_play_thread();
+ #endif
+         snd_pcm_drop(handle);
+ 
+@@ -654,10 +937,17 @@ static void sink_dma_stop(void)
+ {
+     logf("PCM DMA stop (%d)", snd_pcm_state(handle));
+ 
++#ifdef NOKIA_LINUX
++    nokia_pause_play_thread();
++    int err = snd_pcm_drop(handle);
++    if (err < 0)
++        logf("Drop failed: %s", snd_strerror(err));
++#else
+     int err = snd_pcm_drain(handle);
+     if (err < 0)
+         if (err < 0)
+             logf("Drain failed: %s", snd_strerror(err));
++#endif
+ #ifdef AUDIOHW_MUTE_ON_STOP
+     audiohw_mute(true);
+ #endif
+@@ -669,6 +959,9 @@ static void sink_dma_start(const void *addr, size_t size)
+ 
+     pcm_data = addr;
+     pcm_size = size;
++#ifdef NOKIA_LINUX
++    spk_hpf_reset();
++#endif
+ 
+ #if !defined(AUDIOHW_MUTE_ON_STOP) && defined(AUDIOHW_MUTE_ON_SRATE_CHANGE)
+     audiohw_mute(false);
+@@ -682,6 +975,9 @@ static void sink_dma_start(const void *addr, size_t size)
+         switch (state)
+         {
+             case SND_PCM_STATE_RUNNING:
++#ifdef NOKIA_LINUX
++                nokia_start_play_thread();
++#endif
+ #if defined(AUDIOHW_MUTE_ON_STOP)
+                 audiohw_mute(false);
+ #endif
+@@ -720,24 +1016,44 @@ static void sink_dma_start(const void *addr, size_t size)
+                 }
+ #else
+                 /* Fill buffer with proper sample data */
++                int wrote_any = 0;
+                 while (snd_pcm_avail_update(handle) >= period_size)
+                 {
+                     if (copy_frames(true))
+                     {
++#ifdef NOKIA_LINUX
++                        spk_hpf_process(frames, period_size);
++#endif
+                         err = snd_pcm_writei(handle, frames, period_size);
+                         if (err < 0 && err != period_size && err != -EAGAIN)
+                         {
+                             logf("Write error: written %i expected %li", err, period_size);
+                             break;
+                         }
++                        wrote_any = 1;
++                    }
++                    else
++                    {
++                        break;
+                     }
+                 }
++#endif
++#ifdef NOKIA_LINUX
++                if (!wrote_any) {
++                    nokia_start_play_thread();
++                    return;
++                }
++#else
++                (void)wrote_any;
+ #endif
+                 err = snd_pcm_start(handle);
+                 if (err < 0) {
+                     logf("start error: %s", snd_strerror(err));
+                     /* We will recover on the next iteration */
+                 }
++#ifdef NOKIA_LINUX
++                nokia_start_play_thread();
++#endif
+ 
+                 break;
+             }
+@@ -771,12 +1087,21 @@ unsigned int pcm_alsa_get_xruns(void)
+ }
+ 
+ struct pcm_sink builtin_pcm_sink = {
++#ifdef NOKIA_LINUX
++    .caps = {
++        .samprs       = nokia_hw_samprs,
++        .num_samprs   = 1,
++        .default_freq = 0,
++        .volume_type  = PCM_NATIVE_VOLUME_TYPE,
++    },
++#else
+     .caps = {
+         .samprs       = hw_freq_sampr,
+         .num_samprs   = HW_NUM_FREQ,
+         .default_freq = HW_FREQ_DEFAULT,
+         .volume_type  = PCM_NATIVE_VOLUME_TYPE,
+     },
++#endif
+     .ops = {
+         .init     = sink_dma_init,
+         .postinit = sink_dma_postinit,
+diff --git a/lib/rbcodec/codecs/libffmpegFLAC/arm.S b/lib/rbcodec/codecs/libffmpegFLAC/arm.S
+index e343987..203f9f5 100644
+--- a/lib/rbcodec/codecs/libffmpegFLAC/arm.S
++++ b/lib/rbcodec/codecs/libffmpegFLAC/arm.S
+@@ -533,11 +533,7 @@ lpc_decode_arm:
+     adds    r12, r12, #32             @ count field back to outputs left - 1
+     bmi     3f
+     mov     r2, #\order               @ one left: the generic loop takes it
+-  .ifb \far
+-    ldr     pc, .Lx_pgen
+-  .else
+     b       .Lx_highgen
+-  .endif
+ 3:
+     ldmpc   regs=r4-r11
+     .endm
+@@ -555,20 +551,20 @@ flac_lpc_32_arm:
+ .Lx_entry:                            @ internal: r0, r1, r2 and r12 set up
+     cmp     r2, #12
+     addls   pc, pc, r2, lsl #2
+-    ldr     pc, .Lx_pgen              @ 13..32: the generic loop, in DRAM
++    b       .Lx_highgen
+ @ jumptable:
+     b       .Lx_ret                   @ order 0 cannot occur
+-    ldr     pc, .Lx_p1                @ 1..3 are a fraction of a percent of
+-    ldr     pc, .Lx_p2                @ any stream and the tail dominates them
+-    ldr     pc, .Lx_p3                @ anyway, so they sit in DRAM
++    b       .Lx_order1
++    b       .Lx_order2
++    b       .Lx_order3
+     b       .Lx_order4
+     b       .Lx_order5
+     b       .Lx_order6
+     b       .Lx_order7
+     b       .Lx_order8
+-    ldr     pc, .Lx_p9                @ 9 and 11 are rarer, so in DRAM
++    b       .Lx_order9
+     b       .Lx_order10
+-    ldr     pc, .Lx_p11
++    b       .Lx_order11
+ @ order 12 is the last table slot, so it falls through.  10 and 12 are what
+ @ the reference encoder's -8 mostly emits, so they get the IRAM.
+ .Lx_order12:
+@@ -743,12 +739,6 @@ flac_lpc_32_arm:
+     LPC32_HOT
+ .Lx_ret:
+     ldmpc   regs=r4-r11
+-.Lx_p1:   .word .Lx_order1
+-.Lx_p2:   .word .Lx_order2
+-.Lx_p3:   .word .Lx_order3
+-.Lx_pgen: .word .Lx_highgen
+-.Lx_p9:   .word .Lx_order9
+-.Lx_p11:  .word .Lx_order11
+ 
+ #if ARM_ARCH >= 5
+ /* ---------------------------------------------------------------------------
+diff --git a/lib/rbcodec/codecs/libmad/synth_full_arm.S b/lib/rbcodec/codecs/libmad/synth_full_arm.S
+index 7b3a108..70d0c7b 100644
+--- a/lib/rbcodec/codecs/libmad/synth_full_arm.S
++++ b/lib/rbcodec/codecs/libmad/synth_full_arm.S
+@@ -260,7 +260,7 @@ III_aliasreduce:
+     mov     r2, #8
+     mov     r3, r0              @ a
+     mov     r4, r0              @ b
+-    ldr     r5, =csa            @ cs/ca
++    adr     r5, csa
+ .arl2:
+     ldmdb   r3, {r6, r12}
+     ldmia   r4, {r7, lr}
+diff --git a/tools/configure b/tools/configure
+index 0de5fca..6ab895e 100755
+--- a/tools/configure
++++ b/tools/configure
+@@ -812,6 +812,34 @@ mipsellinuxcc () {
+  prefixtools "mipsel-rockbox-linux-gnu-"
+ }
+ 
++nokia6300cc () {
++    NOKIA6300_WS=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
++    TOOLCHAIN="${NOKIA6300_SDK_PATH:-$NOKIA6300_WS/tools/toolchain}"
++    SYSROOT="${NOKIA6300_SYSROOT_PATH:-$NOKIA6300_WS/tools/sysroot}"
++    arch="arm"
++    arch_version="7"
++    arch_profile="classic"
++    CC="$TOOLCHAIN/bin/arm-linux-musleabihf-gcc"
++    CPP="$TOOLCHAIN/bin/arm-linux-musleabihf-cpp"
++    LD="$TOOLCHAIN/bin/arm-linux-musleabihf-ld"
++    AR="$TOOLCHAIN/bin/arm-linux-musleabihf-ar"
++    AS="$TOOLCHAIN/bin/arm-linux-musleabihf-as"
++    OC="$TOOLCHAIN/bin/arm-linux-musleabihf-objcopy"
++    WINDRES="$TOOLCHAIN/bin/arm-linux-musleabihf-windres"
++    DLLTOOL="$TOOLCHAIN/bin/arm-linux-musleabihf-dlltool"
++    DLLWRAP="$TOOLCHAIN/bin/arm-linux-musleabihf-dllwrap"
++    RANLIB="$TOOLCHAIN/bin/arm-linux-musleabihf-ranlib"
++    GCCOPTS=`echo $CCOPTS | sed -e s/-ffreestanding// -e s/-nostdlib//`
++    GCCOPTS="$GCCOPTS -march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard -fPIC -D_GNU_SOURCE=1 -U_FORTIFY_SOURCE -D_REENTRANT -isystem $SYSROOT/usr/include -masm-syntax-unified -Wno-unused-result"
++    GCCOPTIMIZE=''
++    LDOPTS="-no-pie -L$SYSROOT/usr/lib -L$SYSROOT/lib -Wl,--dynamic-linker=/lib/ld-musl-armhf.so.1 -lasound -lpthread -lm -ldl $LDOPTS"
++    GLOBAL_LDOPTS="$GLOBAL_LDOPTS -Wl,-z,defs"
++    SHARED_LDFLAGS="-shared"
++    SHARED_CFLAGS="-fPIC -fvisibility=hidden"
++    endian="little"
++    thread_support="HAVE_SIGALTSTACK_THREADS"
++}
++
+ rgnanocc () {
+     if [ -z "$FUNKEY_SDK_PATH" ]; then
+         echo "ERROR: You need the FunKey-SDK installed and have the FUNKEY_SDK_PATH"
+@@ -4247,6 +4275,28 @@ fi
+     t_model="hibyr1"
+     ;;
+ 
++    305|nokia6300)
++    target_id=134
++    application=yes
++    app_type="hibyos"
++    modelname="nokia6300"
++    target="NOKIA_6300"
++    memory=64
++    nokia6300cc
++    tool="cp "
++    boottool="cp "
++    bmp2rb_mono="$rootdir/tools/bmp2rb -f 0"
++    bmp2rb_native="$rootdir/tools/bmp2rb -f 4"
++    output="rockbox.nokia6300"
++    bootoutput="bootloader.nokia6300"
++    appextra=""
++    plugins="yes"
++    t_cpu="hosted"
++    t_manufacturer="nokia"
++    t_model="nokia6300"
++    sysfont="16-Terminus"
++    ;;
++
+ 
+    *)
+     echo "Please select a supported target platform!"

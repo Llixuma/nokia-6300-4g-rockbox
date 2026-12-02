@@ -1,0 +1,15 @@
+
+on init
+    setprop ro.build.product "Nokia 8000 4G"
+    setprop ro.product.nickname "Nokia 8000 4G"
+    setprop ro.product.model "Nokia 8000 4G"
+    setprop ro.product.name "Nokia 8000 4G"
+    setprop ro.product.device "Nokia 8000 4G"
+    setprop ro.build.product "Nokia 8000 4G"
+    setprop ro.build.mms.ua Nokia_8000_4G
+    setprop ro.build.mms.ua.profile Nokia80004Gr100.xml
+    setprop ro.build.fingerprint Nokia/Nokia_8000_4G/Nokia_8000_4G:6.0.1/MMB29M/12.00.17.01:user/release-keys
+    setprop ro.build.description "Nokia 8000 4G-user 6.0.1 MMB29M 12.00.17.01 release-keys"
+    setprop ro.build.display.id ${ro.build.description}
+    setprop ro.bootimage.build.fingerprint ${ro.build.fingerprint}
+

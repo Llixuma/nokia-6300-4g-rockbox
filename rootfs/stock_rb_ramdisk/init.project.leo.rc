@@ -1,0 +1,15 @@
+
+on init
+    setprop ro.build.product "Nokia 6300 4G"
+    setprop ro.product.nickname "Nokia 6300 4G"
+    setprop ro.product.model "Nokia 6300 4G"
+    setprop ro.product.name "Nokia 6300 4G"
+    setprop ro.product.device "Nokia 6300 4G"
+    setprop ro.build.product "Nokia 6300 4G"
+    setprop ro.build.mms.ua Nokia_6300_4G
+    setprop ro.build.mms.ua.profile Nokia63004Gr100.xml
+    setprop ro.build.fingerprint Nokia/Nokia_6300_4G/Nokia_6300_4G:6.0.1/MMB29M/12.00.17.01:user/release-keys
+    setprop ro.build.description "Nokia 6300 4G-user 6.0.1 MMB29M 12.00.17.01 release-keys"
+    setprop ro.build.display.id ${ro.build.description}
+    setprop ro.bootimage.build.fingerprint ${ro.build.fingerprint}
+

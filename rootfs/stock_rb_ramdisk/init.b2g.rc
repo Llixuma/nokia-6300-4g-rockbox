@@ -1,0 +1,62 @@
+import /init.logmanager.rc
+import /init.bluetooth.rc
+import /init.rilproxy.rc
+
+service gonksched /system/bin/gonksched
+    class main
+    user root
+    disabled
+
+service fakeappops /system/bin/fakeappops
+    class main
+    user root
+    disabled
+
+service b2g /system/bin/b2g.sh
+    class main
+    disabled
+
+service nfcd /system/bin/nfcd
+    disabled
+    class main
+    oneshot
+    socket nfcd stream 660 nfc nfc
+    user nfc
+    group system
+
+service radvd /system/bin/radvd -C /data/misc/radvd/radvd.conf \
+    -n -p /data/misc/radvd/radvd.pid
+    disabled
+    oneshot
+
+service api-daemon /system/bin/api-daemon.sh
+    class main
+    user root
+    disabled
+
+service updater-daemon /system/bin/updater-daemon.sh
+    class main
+    user root
+    disabled
+
+service metrics-daemon /system/kaios/metrics_daemon /system/kaios/config.json
+    class main
+    disabled
+
+service rockbox /sbin/busybox sh /sbin/run_rockbox.sh
+    class late_start
+    user root
+    group root audio graphics input system
+    seclabel u:r:shell:s0
+
+on post-fs-data
+    mkdir /data/misc/radvd 0770 system system
+
+on boot
+    exec /system/bin/rm -r /data/local/tmp/*
+    setrlimit 7 2048 4096
+    chmod 0755 /cache
+    setprop persist.sys.usb.config mass_storage,adb
+    setprop sys.usb.controller msm_hsusb
+    setprop sys.usb.configfs 1
+    setprop sys.usb.config mass_storage,adb

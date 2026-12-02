@@ -1,0 +1,76 @@
+# Port Overview
+
+This port runs Rockbox natively inside the Nokia 6300 4G (`TA-1286`, Qualcomm `MSM8909`) stock boot environment instead of KaiOS. The read-only `/system` partition stays untouched so the stock Linux 4.9 kernel, audio DSP firmware, and modem/sensor services handle hardware startup cleanly.
+
+## Storage & USB Layout
+
+| Partition | Role under Rockbox | USB Exposure |
+| :--- | :--- | :--- |
+| `boot` | Stock kernel with adapted ramdisk (`rootfs/rockbox_boot.img`) | — |
+| `cache` | FAT32 `RBROOT` containing `rockbox_root/.rockbox`, `Playlists`, `Recordings` | `lun.2` via `Settings -> System -> Expose Rockbox Root` |
+| `userdata` | FAT32 `ROCKBOX` mounted at `/mnt/media_rw/internal` (`/Internal`) | `lun.1` (always attached) |
+| MicroSD | Mounted at `/mnt/media_rw/sdcard` (`/microSD`) | `lun.0` (always attached) |
+| `splash` | Optional `240x320` raw 16-bit boot logo (`rootfs/splash.img`) | — |
+| `system`, `recovery`, `misc` | Untouched stock partitions | — |
+
+At boot, `sbin/run_rockbox.sh` mounts `/cache` as FAT32, copies `rockbox.nokia6300` into RAM (`/data/rockbox.nokia6300`), runs from `/`, and writes logs to `/data/rockbox.log`. Because the running process keeps its executable, working directory, and log file off `/cache`, selecting **Expose Rockbox Root** unloads UI fonts, stops playback, unmounts `/cache` and its `microSD`/`Internal` bind-mounts cleanly, exports `cache` to an attached computer over `lun.2`, and holds Rockbox in a modal USB screen until `RBROOT` is ejected on the PC and Back or OK is pressed to remount `/cache` and reload settings.
+
+To prevent the hardware watchdog from resetting the phone, stock platform services keep running while the KaiOS shell and boot-tamper checks are disabled in `rootfs/stock_rb_ramdisk/`. Android `/data` runs in RAM (`tmpfs`), freeing all of `userdata` for music.
+
+## Hardware Architecture
+
+- **Display (`lcd-nokia6300.c`)**: Maps `/dev/graphics/fb0` (`240x320` 16-bit color) and handles screen blanking on a background worker pinned to CPU `0` so sleep/wake never stalls audio
+- **Audio (`nokia6300_codec.c`, `pcm-alsa.c`)**: Plays directly through ALSA `hw:0,0` at `48 kHz` with a dedicated high-priority playback thread pinned to CPU `3` (`16384`-frame buffer), keeping UI and decoding on CPUs `0-2`. Headphone output passes straight through; speaker output matches the volume slider cleanly, disables hardware boost, and applies `150 Hz` hardware plus `350 Hz` software high-pass protection
+- **Clock (`rtc-nokia6300.c`, `run_rockbox.sh`)**: Stores time offsets relative to the kernel RTC in `.rockbox/rtc_offset` and restores wall-clock time at boot
+- **Static `musl` Compatibility**: Builds the player as a non-PIE `musl` binary paired with PC-relative assembly fixes for `libmad` and `libffmpegFLAC`. Note that `mpegplayer.rock` still triggers `musl` text-relocation rejection if launched
+
+## Development & Maintenance
+
+### Live Updates over ADB
+
+After changing Rockbox code, rebuild with `./build.sh` and push the updated binary over ADB without reflashing partitions:
+
+```sh
+adb push rockbox/build-nokia6300/rockbox.nokia6300 /cache/rockbox_root/.rockbox/rockbox.nokia6300
+adb shell "stop rockbox && start rockbox"
+```
+
+Capture the screen (`240x320` raw RGB565):
+
+```sh
+adb shell "/sbin/fbgrab /data/fb.raw"
+adb pull /data/fb.raw fb.raw
+```
+
+### Boot Splash Image
+
+Generate a `240x320` 16-bit boot logo:
+
+```sh
+python3 tools/src/logo_gen.py my_logo.png rootfs/splash.img --rgb565
+```
+
+Place `rootfs/splash.img` before running `./install_edl.sh`, or flash it standalone with `edl w splash rootfs/splash.img`.
+
+### Restoring Stock KaiOS
+
+Using the backups saved by `./install_edl.sh` inside `backup/`, boot into EDL (`05c6:9008`) and flash the original partitions back (pass `--loader <path>` if `edl` needs a specific Firehose programmer):
+
+```sh
+edl w boot backup/boot.bin
+edl w userdata backup/userdata.bin
+edl w splash backup/splash.bin
+edl w cache backup/cache.bin
+edl reset
+```
+
+## Repository Contents
+
+| Path | Purpose |
+| :--- | :--- |
+| `apply_patch.sh` | Clones upstream Rockbox (`2cd9df1d7d`) and applies the port patch |
+| `build.sh` | Builds `rockbox.nokia6300`, `rockbox-full.zip`, and `rootfs/rockbox_cache.img` |
+| `install_edl.sh` | Pulls `bkerler/edl` if needed, backs up stock partitions, repacks `boot`, flashes over EDL, and resets |
+| `nokia6300-rockbox-upstream.patch` | Complete 27-file patch against upstream Rockbox |
+| `rootfs/stock_rb_ramdisk/` | Adapted KaiOS ramdisk, init scripts, `musl`/ALSA libraries, and `busybox` |
+| `tools/src/` | `pack_bootimg.py`, `unpack_bootimg.py`, `make_fat32.py`, `logo_gen.py`, `fbgrab.c`, `sendkey.c`, `edlreboot.c`, `hwprobe.c`, `tcpsh.c` |

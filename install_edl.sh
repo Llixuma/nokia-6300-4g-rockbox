@@ -1,0 +1,100 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DEFAULT_LOADER="$SCRIPT_DIR/tools/loaders/8k.mbn"
+BACKUP_DIR="$SCRIPT_DIR/backup"
+UNPACK_KERNEL="$SCRIPT_DIR/stock_unpack/boot/kernel"
+CACHE_IMG="$SCRIPT_DIR/rootfs/rockbox_cache.img"
+BOOT_IMG="$SCRIPT_DIR/rootfs/rockbox_boot.img"
+SPLASH_IMG="$SCRIPT_DIR/rootfs/splash.img"
+SKIP_USERDATA=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --skip-userdata-backup)
+            SKIP_USERDATA=1
+            shift
+            ;;
+        *)
+            printf 'Usage: %s [--skip-userdata-backup]\n' "$0" >&2
+            exit 1
+            ;;
+    esac
+done
+
+ensure_edl() {
+    if [ -n "${EDL_BIN:-}" ] || command -v edl >/dev/null 2>&1; then
+        return 0
+    fi
+    if [ ! -f "$SCRIPT_DIR/tools/edl/edl.py" ]; then
+        git clone --depth 1 --recurse-submodules https://github.com/bkerler/edl.git "$SCRIPT_DIR/tools/edl"
+    fi
+    if [ ! -x "$SCRIPT_DIR/tools/venv/bin/python" ]; then
+        python3 -m venv "$SCRIPT_DIR/tools/venv"
+        "$SCRIPT_DIR/tools/venv/bin/pip" install -r "$SCRIPT_DIR/tools/edl/requirements.txt"
+    fi
+}
+
+run_edl() {
+    LOADER_ARG=""
+    if [ -n "${EDL_LOADER:-}" ]; then
+        LOADER_ARG="$EDL_LOADER"
+    elif [ -f "$DEFAULT_LOADER" ]; then
+        LOADER_ARG="$DEFAULT_LOADER"
+    fi
+    if [ -n "${EDL_BIN:-}" ]; then
+        if [ -n "$LOADER_ARG" ]; then
+            "$EDL_BIN" --loader "$LOADER_ARG" "$@"
+        else
+            "$EDL_BIN" "$@"
+        fi
+    elif command -v edl >/dev/null 2>&1; then
+        if [ -n "$LOADER_ARG" ]; then
+            edl --loader "$LOADER_ARG" "$@"
+        else
+            edl "$@"
+        fi
+    else
+        if [ -n "$LOADER_ARG" ]; then
+            "$SCRIPT_DIR/tools/venv/bin/python" "$SCRIPT_DIR/tools/edl/edl.py" --loader "$LOADER_ARG" "$@"
+        else
+            "$SCRIPT_DIR/tools/venv/bin/python" "$SCRIPT_DIR/tools/edl/edl.py" "$@"
+        fi
+    fi
+}
+
+ensure_edl
+
+if [ ! -f "$CACHE_IMG" ]; then
+    "$SCRIPT_DIR/build.sh"
+fi
+
+mkdir -p "$BACKUP_DIR"
+
+for part in boot cache splash; do
+    if [ ! -f "$BACKUP_DIR/$part.bin" ]; then
+        run_edl r "$part" "$BACKUP_DIR/$part.bin"
+    fi
+done
+
+if [ "$SKIP_USERDATA" -eq 0 ] && [ ! -f "$BACKUP_DIR/userdata.bin" ]; then
+    run_edl r userdata "$BACKUP_DIR/userdata.bin"
+fi
+
+python3 "$SCRIPT_DIR/tools/src/unpack_bootimg.py" \
+    --boot "$BACKUP_DIR/boot.bin" \
+    --kernel "$UNPACK_KERNEL"
+
+python3 "$SCRIPT_DIR/tools/src/pack_bootimg.py" \
+    --kernel "$UNPACK_KERNEL" \
+    --rootfs "$SCRIPT_DIR/rootfs/stock_rb_ramdisk" \
+    --out "$BOOT_IMG" \
+    --out-cpio "$SCRIPT_DIR/rootfs/stock_rb_ramdisk.cpio.gz"
+
+run_edl w boot "$BOOT_IMG"
+run_edl w cache "$CACHE_IMG"
+if [ -f "$SPLASH_IMG" ]; then
+    run_edl w splash "$SPLASH_IMG"
+fi
+run_edl reset
