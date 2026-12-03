@@ -40,7 +40,15 @@ OPTIONAL_BINS = [
     "bin/qcom-system-daemon",
     "bin/qrngd",
     "bin/qrngp",
+    "bin/mm-qcamera-daemon",
     "vendor/bin/thermal-engine",
+]
+
+OPTIONAL_LIBS = [
+    "lib/libmmcamera_interface.so",
+    "vendor/lib/libmmcamera_bf20a1.so",
+    "vendor/lib/libchromatix_bf20a1_common.so",
+    "vendor/lib/libchromatix_bf20a1_preview.so",
 ]
 
 OPTIONAL_FILES = [
@@ -52,6 +60,21 @@ OPTIONAL_FILES = [
     "etc/init.qcom.usb.sh",
     "etc/init.qcom.zram.sh",
     "etc/init.qcom.debug.sh",
+    "etc/firmware/a225_pfp.fw",
+    "etc/firmware/a225_pm4.fw",
+    "etc/firmware/a225p5_pm4.fw",
+    "etc/firmware/a300_pfp.fw",
+    "etc/firmware/a300_pm4.fw",
+    "etc/firmware/a330_pfp.fw",
+    "etc/firmware/a330_pm4.fw",
+    "etc/firmware/a420_pfp.fw",
+    "etc/firmware/a420_pm4.fw",
+    "etc/firmware/cpp_firmware_v1_1_1.fw",
+    "etc/firmware/cpp_firmware_v1_1_6.fw",
+    "etc/firmware/cpp_firmware_v1_2_0.fw",
+    "etc/firmware/cpp_firmware_v1_4_0.fw",
+    "etc/firmware/leia_pfp_470.fw",
+    "etc/firmware/leia_pm4_470.fw",
 ]
 
 
@@ -212,6 +235,11 @@ def main():
             if dst:
                 extracted_elfs.append(dst)
 
+        for rel in OPTIONAL_LIBS:
+            dst = extract_entry(args.system_backup, rel, staging, 0o644)
+            if dst:
+                extracted_elfs.append(dst)
+
         bin_entries = list_dir(args.system_backup, "bin")
         present_bins = set(os.listdir(os.path.join(staging, "bin")))
         for name, raw_mode in bin_entries.items():
@@ -234,6 +262,32 @@ def main():
         os.chmod(os.path.join(staging, "build.prop"), 0o644)
 
         resolve_libs(args.system_backup, staging, extracted_elfs)
+
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        sdk_root = os.environ.get("NOKIA6300_SDK_PATH") or os.path.join(repo_root, "tools", "toolchain")
+        cam_src = os.path.join(repo_root, "tools", "src", "cam_bridge.c")
+        cc = os.path.join(sdk_root, "bin", "arm-linux-musleabihf-gcc")
+        libc_so = os.path.join(staging, "lib", "libc.so")
+        libdl_so = os.path.join(staging, "lib", "libdl.so")
+        if os.path.isfile(cam_src) and os.path.isfile(cc) and os.path.isfile(libc_so) and os.path.isfile(libdl_so):
+            cam_dst = os.path.join(staging, "bin", "cam_bridge")
+            subprocess.check_call(
+                [
+                    cc,
+                    "-O2",
+                    "-nostdlib",
+                    "-fPIC",
+                    "-pie",
+                    "-Wl,--dynamic-linker=/system/bin/linker",
+                    "-Wl,--allow-shlib-undefined",
+                    cam_src,
+                    libc_so,
+                    libdl_so,
+                    "-o",
+                    cam_dst,
+                ]
+            )
+            os.chmod(cam_dst, 0o755)
 
         total_files = sum(len(files) for _, _, files in os.walk(staging))
         total_bytes = sum(

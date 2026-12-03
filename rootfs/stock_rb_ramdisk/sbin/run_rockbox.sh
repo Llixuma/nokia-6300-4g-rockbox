@@ -35,6 +35,7 @@ if [ -b /dev/block/bootdevice/by-name/userdata ] && [ -e /config/usb_gadget/g1/f
         echo /dev/block/bootdevice/by-name/userdata > /config/usb_gadget/g1/functions/mass_storage.0/lun.1/file 2>/dev/null
     fi
 fi
+/sbin/busybox nohup /sbin/usb_lun_watch.sh </dev/null >/dev/null 2>&1 &
 if ! /sbin/busybox grep -q " /mnt/media_rw/sdcard " /proc/mounts; then
     if [ -b /dev/block/mmcblk1p1 ]; then
         /sbin/busybox mount -t vfat -o utf8,umask=000 /dev/block/mmcblk1p1 /mnt/media_rw/sdcard 2>/dev/null
