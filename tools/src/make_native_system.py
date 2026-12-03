@@ -158,6 +158,10 @@ def elf32_needed(path):
                 end = strtab.find(b"\x00", val)
                 if end > val:
                     needed.append(strtab[val:end].decode("ascii", errors="ignore"))
+    for m in re.findall(rb"[A-Za-z0-9_+.-]+\.so(?:\.[0-9]+)*", data):
+        name = m.decode("ascii", errors="ignore")
+        if name not in needed:
+            needed.append(name)
     return needed
 
 
