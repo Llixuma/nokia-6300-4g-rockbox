@@ -10,6 +10,7 @@ BOOT_IMG="$SCRIPT_DIR/rootfs/rockbox_boot.img"
 SYSTEM_IMG="$SCRIPT_DIR/rootfs/rockbox_system.img"
 SPLASH_IMG="$SCRIPT_DIR/rootfs/splash.img"
 SKIP_USERDATA=0
+BOOT_ONLY=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -17,8 +18,12 @@ while [ $# -gt 0 ]; do
             SKIP_USERDATA=1
             shift
             ;;
+        --boot-only)
+            BOOT_ONLY=1
+            shift
+            ;;
         *)
-            printf 'Usage: %s [--skip-userdata-backup]\n' "$0" >&2
+            printf 'Usage: %s [--skip-userdata-backup] [--boot-only]\n' "$0" >&2
             exit 1
             ;;
     esac
@@ -67,11 +72,30 @@ run_edl() {
 
 ensure_edl
 
+mkdir -p "$BACKUP_DIR"
+
+if [ "$BOOT_ONLY" -eq 1 ]; then
+    if [ ! -f "$BACKUP_DIR/boot.bin" ]; then
+        run_edl r boot "$BACKUP_DIR/boot.bin"
+    fi
+    if [ ! -f "$UNPACK_KERNEL" ]; then
+        python3 "$SCRIPT_DIR/tools/src/unpack_bootimg.py" \
+            --boot "$BACKUP_DIR/boot.bin" \
+            --kernel "$UNPACK_KERNEL"
+    fi
+    python3 "$SCRIPT_DIR/tools/src/pack_bootimg.py" \
+        --kernel "$UNPACK_KERNEL" \
+        --rootfs "$SCRIPT_DIR/rootfs/stock_rb_ramdisk" \
+        --out "$BOOT_IMG" \
+        --out-cpio "$SCRIPT_DIR/rootfs/stock_rb_ramdisk.cpio.gz"
+    run_edl w boot "$BOOT_IMG"
+    run_edl reset
+    exit 0
+fi
+
 if [ ! -f "$CACHE_IMG" ]; then
     "$SCRIPT_DIR/build.sh"
 fi
-
-mkdir -p "$BACKUP_DIR"
 
 for part in boot cache splash system; do
     if [ ! -f "$BACKUP_DIR/$part.bin" ]; then
