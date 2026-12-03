@@ -207,38 +207,17 @@ index 0000000..0729a61
 +    }
 +}
 diff --git a/apps/menus/settings_menu.c b/apps/menus/settings_menu.c
-index d82c445..3da5b47 100644
+index d82c445..6b91bd3 100644
 --- a/apps/menus/settings_menu.c
 +++ b/apps/menus/settings_menu.c
-@@ -416,6 +416,96 @@ MAKE_MENU(sel_softlock, ID2P(LANG_SOFTLOCK_SELECTIVE),
+@@ -416,6 +416,43 @@ MAKE_MENU(sel_softlock, ID2P(LANG_SOFTLOCK_SELECTIVE),
  MENUITEM_SETTING(governor, &global_settings.governor, NULL);
  #endif
  
 +#ifdef NOKIA_LINUX
 +#include <fcntl.h>
 +#include <unistd.h>
-+#include <stdlib.h>
-+#include <sys/wait.h>
 +#include "audio.h"
-+#include "button.h"
-+#include "codec_thread.h"
-+#include "font.h"
-+#include "screen_access.h"
-+
-+static void nokia6300_draw_usb_screen(const char *status)
-+{
-+    struct screen *s = &screens[SCREEN_MAIN];
-+    s->set_viewport(NULL);
-+    s->clear_display();
-+    s->setfont(FONT_SYSFIXED);
-+    s->puts(1, 2, (const unsigned char *)"Rockbox Root Exposed");
-+    s->puts(1, 4, (const unsigned char *)"Drive: RBROOT");
-+    s->puts(1, 6, (const unsigned char *)"Eject RBROOT on PC");
-+    s->puts(1, 8, (const unsigned char *)"Press Back or OK to exit");
-+    if (status)
-+        s->puts(1, 11, (const unsigned char *)status);
-+    s->update();
-+}
 +
 +static char *nokia6300_usb_root_getname(int selected_item, void *data,
 +                                        char *buffer, size_t buffer_len)
@@ -251,52 +230,20 @@ index d82c445..3da5b47 100644
 +
 +static int nokia6300_usb_root_toggle(void)
 +{
-+    if (audio_status() || codec_loaded() != AFMT_UNKNOWN) {
++    if (access("/sbin/usb_root_mode", X_OK) != 0) {
++        splashf(HZ * 2, "%s", "Expose root missing");
++        return 0;
++    }
++    if (audio_status()) {
 +        audio_stop();
-+        for (int i = 0; i < 40 && (audio_status() || codec_loaded() != AFMT_UNKNOWN); i++)
++        for (int i = 0; i < 40 && audio_status(); i++)
 +            usleep(50000);
 +    }
 +    settings_save();
-+    FOR_NB_SCREENS(i) {
-+        screens[i].scroll_stop();
-+        screens[i].setuifont(FONT_SYSFIXED);
-+        screens[i].setfont(FONT_SYSFIXED);
-+        screens[i].set_viewport(NULL);
-+    }
-+    font_unload_all();
 +    sync();
-+    int st = system("/sbin/expose_root.sh");
-+    bool ok = WIFEXITED(st) && WEXITSTATUS(st) == 0;
-+    if (!ok) {
-+        system("/sbin/unexpose_root.sh");
-+        settings_apply(true);
-+        settings_apply_skins();
-+        splashf(HZ * 2, "%s", "Expose root failed");
-+        return 0;
-+    }
-+    for (int i = 0; i < 25 && button_status() != BUTTON_NONE; i++)
-+        usleep(20000);
-+    button_clear_queue();
-+    const char *status = NULL;
-+    nokia6300_draw_usb_screen(status);
-+    while (1) {
-+        int btn = button_get_w_tmo(HZ / 2);
-+        if ((btn & BUTTON_REL) && (btn & (BUTTON_BACK | BUTTON_PLAY))) {
-+            int ust = system("/sbin/unexpose_root.sh");
-+            if (WIFEXITED(ust) && WEXITSTATUS(ust) == 0)
-+                break;
-+            status = "Eject RBROOT on PC first!";
-+            nokia6300_draw_usb_screen(status);
-+            button_clear_queue();
-+        } else if (status && btn == BUTTON_NONE) {
-+            nokia6300_draw_usb_screen(status);
-+        }
-+    }
-+    button_clear_queue();
-+    settings_load_config(CONFIGFILE, false);
-+    settings_apply(true);
-+    settings_apply_skins();
-+    splashf(HZ * 2, "%s", "Rockbox root unexposed");
++    for (int fd = 3; fd < 256; fd++)
++        close(fd);
++    execl("/sbin/usb_root_mode", "usb_root_mode", (char *)NULL);
 +    return 0;
 +}
 +
@@ -307,7 +254,7 @@ index d82c445..3da5b47 100644
  MAKE_MENU(usb_menu, ID2P(LANG_USB_MENU), 0, Icon_NOICON,
  #ifdef USB_ENABLE_HID
              &usb_hid,
-@@ -490,6 +580,9 @@ MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
+@@ -490,6 +527,9 @@ MAKE_MENU(system_menu, ID2P(LANG_SYSTEM),
  #endif
  #if defined(HAVE_GENERAL_PURPOSE_LED)
              &use_led_indicators,
