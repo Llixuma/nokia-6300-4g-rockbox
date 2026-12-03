@@ -56,3 +56,54 @@ Connecting the phone to a PC exposes **MicroSD** and **Internal** (`ROCKBOX`) as
 ## More Details
 
 See [PORT.md](PORT.md) for partition layout, audio pipeline details, live ADB updates, custom boot logos, and stock KaiOS restoration.
+
+## Boot Process
+
+```mermaid
+flowchart TD
+    subgraph HW["1. Hardware & Qualcomm Bootloader"]
+        PWR["Power On (MSM8909)"] --> PBL["PBL / SBL1"]
+        PBL --> LK["Qualcomm LK (aboot)"]
+        LK --> SPLASH["Display splash.img (240x320 RGB565)"]
+        LK --> BOOTIMG["Load rockbox_boot.img (boot partition)"]
+    end
+
+    subgraph KERNEL["2. Linux Kernel"]
+        BOOTIMG --> K["Stock Linux Kernel"]
+        K --> KINIT["Init hardware: fb0, backlight, ALSA card0, eMMC, MicroSD, USB gadget"]
+        KINIT --> RAMDISK["Unpack stock_rb_ramdisk.cpio.gz -> exec /init"]
+    end
+
+    subgraph INIT["3. Android init & RC Scripts"]
+        RAMDISK --> INITBIN["/init (loads default.prop & init.rc)"]
+        INITBIN --> UEVENT["ueventd (ueventd.rc, ueventd.qcom.rc: /dev/snd, fb0, input)"]
+        INITBIN --> QCOM["init.qcom.rc"]
+        QCOM --> QUSB["init.qcom.usb.rc (creates mass_storage.0 lun.1 & lun.2)"]
+        QCOM --> TARGET["init.target.rc"]
+        TARGET --> EMMC["init.emmc.true.rc (tmpfs /data, skips /cache)"]
+        TARGET --> PROJ["init.project.rc -> init.project.leo.rc"]
+        EMMC --> FSTAB["fstab.qcom (mounts /system, skips userdata)"]
+        INITBIN --> B2G["init.b2g.rc (disables KaiOS, sets USB mass_storage,adb 05c6:9015)"]
+        B2G --> ADBD["Start adbd"]
+        B2G --> RBSVC["Start rockbox service (/sbin/run_rockbox.sh)"]
+    end
+
+    subgraph LAUNCH["4. Rockbox Launcher (/sbin/run_rockbox.sh)"]
+        RBSVC --> WAIT["Wait for /proc/asound/card0, /dev/snd/pcmC0D0p, & cache block dev"]
+        WAIT --> MCACHE["Mount cache (vfat) -> /cache (RBROOT)"]
+        MCACHE --> MUSER["Mount userdata (vfat, auto-mkfs.vfat ROCKBOX if stock) -> /mnt/media_rw/internal"]
+        MUSER --> MSD["Mount MicroSD (mmcblk1p1) -> /mnt/media_rw/sdcard"]
+        MSD --> BIND["Bind-mount Internal & microSD into /cache/rockbox_root/"]
+        BIND --> USBLUN["Attach MicroSD -> USB lun.0 & userdata -> USB lun.1"]
+        USBLUN --> RTC["Restore clock from rtc_offset + rtc0/since_epoch"]
+        RTC --> STAGE["Copy rockbox.nokia6300 -> /data/, backlight=160, fb0 unblank, sys.boot_completed=1"]
+        STAGE --> EXEC["exec /data/rockbox.nokia6300 (log -> /data/rockbox.log)"]
+    end
+
+    subgraph RUNTIME["5. Rockbox Runtime"]
+        EXEC --> RB["Rockbox (UI on CPUs 0-2, fb_blank_worker on CPU 0, 48 kHz ALSA on CPU 3 SCHED_FIFO)"]
+        RB -. "Expose Rockbox Root" .-> EXP["/sbin/expose_root.sh (umount /cache -> USB lun.2)"]
+        EXP -. "Eject & resume" .-> UNEXP["/sbin/unexpose_root.sh (clear lun.2 -> remount /cache & binds)"]
+        UNEXP -.-> RB
+    end
+```
