@@ -1,6 +1,6 @@
 # Rockbox for Nokia 6300 4G
 
-Native Rockbox port for the Nokia 6300 4G (`TA-1286`), booting straight into Rockbox over the stock kernel and hardware audio drivers while keeping `/system` read-only and turning internal `userdata` into a USB-accessible FAT32 music drive.
+Native Rockbox port for the Nokia 6300 4G (`TA-1286`), booting straight into Rockbox over the stock kernel and hardware audio drivers while removing KaiOS from `/system` and turning internal `userdata` into a USB-accessible FAT32 music drive.
 
 ## Disclaimer: made entirely by gemini carbon and neon.
 This is honestly just a shitpost, but its a working shitpost, so enjoy.
@@ -36,7 +36,7 @@ This is honestly just a shitpost, but its a working shitpost, so enjoy.
    ```sh
    ./install_edl.sh
    ```
-   The installer backs up stock `boot`, `cache`, `splash`, and `userdata` to `backup/`, builds `rootfs/rockbox_boot.img`, flashes `boot` and `cache` (plus `rootfs/splash.img` if present), and reboots into Rockbox. On first boot, untouched stock `userdata` is formatted as FAT32 (`ROCKBOX`) automatically.
+   The installer backs up stock `boot`, `cache`, `splash`, `system`, and `userdata` to `backup/`, builds `rootfs/rockbox_boot.img` and a minimal native `rootfs/rockbox_system.img` (without KaiOS), flashes `boot`, `system`, and `cache` (plus `rootfs/splash.img` if present), and reboots into Rockbox. On first boot, untouched stock `userdata` is formatted as FAT32 (`ROCKBOX`) automatically.
 
 ## Controls & USB Drives
 

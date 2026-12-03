@@ -1,17 +1,18 @@
 # Port Overview
 
-This port runs Rockbox natively inside the Nokia 6300 4G (`TA-1286`, Qualcomm `MSM8909`) stock boot environment instead of KaiOS. The read-only `/system` partition stays untouched so the stock Linux 4.9 kernel, audio DSP firmware, and modem/sensor services handle hardware startup cleanly.
+This port runs Rockbox natively inside the Nokia 6300 4G (`TA-1286`, Qualcomm `MSM8909`) without KaiOS. `./install_edl.sh` backs up stock KaiOS and replaces `/system` with a minimal native Rockbox image (`rootfs/rockbox_system.img`) containing only the Linux 4.9 display/audio kernel modules and required platform/QMI daemons.
 
 ## Storage & USB Layout
 
 | Partition | Role under Rockbox | USB Exposure |
 | :--- | :--- | :--- |
 | `boot` | Stock kernel with adapted ramdisk (`rootfs/rockbox_boot.img`) | — |
+| `system` | Minimal native `48 MiB` ext4 (`rootfs/rockbox_system.img`: `lcd.ko`, `audio_*.ko`, TZ/QMI daemons; KaiOS removed) | — |
 | `cache` | FAT32 `RBROOT` containing `rockbox_root/.rockbox`, `Playlists`, `Recordings` | `lun.2` via `Settings -> System -> Expose Rockbox Root` |
 | `userdata` | FAT32 `ROCKBOX` mounted at `/mnt/media_rw/internal` (`/Internal`) | `lun.1` (always attached) |
 | MicroSD | Mounted at `/mnt/media_rw/sdcard` (`/microSD`) | `lun.0` (always attached) |
 | `splash` | Optional `240x320` raw 16-bit boot logo (`rootfs/splash.img`) | — |
-| `system`, `recovery`, `misc` | Untouched stock partitions | — |
+| `recovery`, `misc` | Untouched stock partitions | — |
 
 At boot, `sbin/run_rockbox.sh` mounts `/cache` as FAT32, copies `rockbox.nokia6300` into RAM (`/data/rockbox.nokia6300`), runs from `/`, and writes logs to `/data/rockbox.log`. Because the running process keeps its executable, working directory, and log file off `/cache`, selecting **Expose Rockbox Root** unloads UI fonts, stops playback, unmounts `/cache` and its `microSD`/`Internal` bind-mounts cleanly, exports `cache` to an attached computer over `lun.2`, and holds Rockbox in a modal USB screen until `RBROOT` is ejected on the PC and Back or OK is pressed to remount `/cache` and reload settings.
 
@@ -58,6 +59,7 @@ Using the backups saved by `./install_edl.sh` inside `backup/`, boot into EDL (`
 
 ```sh
 edl w boot backup/boot.bin
+edl w system backup/system.bin
 edl w userdata backup/userdata.bin
 edl w splash backup/splash.bin
 edl w cache backup/cache.bin
@@ -70,7 +72,7 @@ edl reset
 | :--- | :--- |
 | `apply_patch.sh` | Clones upstream Rockbox (`2cd9df1d7d`) and applies the port patch |
 | `build.sh` | Builds `rockbox.nokia6300`, `rockbox-full.zip`, and `rootfs/rockbox_cache.img` |
-| `install_edl.sh` | Pulls `bkerler/edl` if needed, backs up stock partitions, repacks `boot`, flashes over EDL, and resets |
+| `install_edl.sh` | Pulls `bkerler/edl` if needed, backs up stock partitions, builds native `boot`/`system`, flashes over EDL, and resets |
 | `nokia6300-rockbox-upstream.patch` | Complete 27-file patch against upstream Rockbox |
-| `rootfs/stock_rb_ramdisk/` | Adapted KaiOS ramdisk, init scripts, `musl`/ALSA libraries, and `busybox` |
-| `tools/src/` | `pack_bootimg.py`, `unpack_bootimg.py`, `make_fat32.py`, `logo_gen.py`, `fbgrab.c`, `sendkey.c`, `edlreboot.c`, `hwprobe.c`, `tcpsh.c` |
+| `rootfs/stock_rb_ramdisk/` | Adapted ramdisk, init scripts, `musl`/ALSA libraries, and `busybox` |
+| `tools/src/` | `pack_bootimg.py`, `unpack_bootimg.py`, `make_native_system.py`, `make_fat32.py`, `logo_gen.py`, `fbgrab.c`, `sendkey.c`, `edlreboot.c`, `hwprobe.c`, `tcpsh.c` |

@@ -7,6 +7,7 @@ BACKUP_DIR="$SCRIPT_DIR/backup"
 UNPACK_KERNEL="$SCRIPT_DIR/stock_unpack/boot/kernel"
 CACHE_IMG="$SCRIPT_DIR/rootfs/rockbox_cache.img"
 BOOT_IMG="$SCRIPT_DIR/rootfs/rockbox_boot.img"
+SYSTEM_IMG="$SCRIPT_DIR/rootfs/rockbox_system.img"
 SPLASH_IMG="$SCRIPT_DIR/rootfs/splash.img"
 SKIP_USERDATA=0
 
@@ -72,7 +73,7 @@ fi
 
 mkdir -p "$BACKUP_DIR"
 
-for part in boot cache splash; do
+for part in boot cache splash system; do
     if [ ! -f "$BACKUP_DIR/$part.bin" ]; then
         run_edl r "$part" "$BACKUP_DIR/$part.bin"
     fi
@@ -92,7 +93,12 @@ python3 "$SCRIPT_DIR/tools/src/pack_bootimg.py" \
     --out "$BOOT_IMG" \
     --out-cpio "$SCRIPT_DIR/rootfs/stock_rb_ramdisk.cpio.gz"
 
+python3 "$SCRIPT_DIR/tools/src/make_native_system.py" \
+    --system-backup "$BACKUP_DIR/system.bin" \
+    --out "$SYSTEM_IMG"
+
 run_edl w boot "$BOOT_IMG"
+run_edl w system "$SYSTEM_IMG"
 run_edl w cache "$CACHE_IMG"
 if [ -f "$SPLASH_IMG" ]; then
     run_edl w splash "$SPLASH_IMG"
