@@ -45,13 +45,13 @@ adb pull /data/fb.raw fb.raw
 
 ### Boot Splash Image
 
-Generate a `240x320` 16-bit boot logo:
+Generate a `240x320` 16-bit boot logo (center-cropped automatically from any input image):
 
 ```sh
-python3 tools/src/logo_gen.py my_logo.png rootfs/splash.img --rgb565
+python3 tools/src/logo_gen.py my_logo.png
 ```
 
-Place `rootfs/splash.img` before running `./install_edl.sh`, or flash it standalone with `edl w splash rootfs/splash.img`.
+This writes `rootfs/splash.img` automatically (same as `./build.sh --splash my_logo.png`), ready for `./install_edl.sh` or `edl w splash rootfs/splash.img`.
 
 ### Restoring Stock KaiOS
 

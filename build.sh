@@ -3,6 +3,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OVERLAY=""
+SPLASH=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -10,8 +11,12 @@ while [ $# -gt 0 ]; do
             OVERLAY="${2:-}"
             shift 2
             ;;
+        --splash)
+            SPLASH="${2:-}"
+            shift 2
+            ;;
         *)
-            printf 'Usage: %s [--overlay <dir>]\n' "$0" >&2
+            printf 'Usage: %s [--overlay <dir>] [--splash <image>]\n' "$0" >&2
             exit 1
             ;;
     esac
@@ -159,4 +164,8 @@ else
         --zip "$BUILD_DIR/rockbox-full.zip" \
         --binary "$BUILD_DIR/rockbox.nokia6300" \
         --out "$SCRIPT_DIR/rootfs/rockbox_cache.img"
+fi
+
+if [ -n "$SPLASH" ]; then
+    python3 "$SCRIPT_DIR/tools/src/logo_gen.py" "$SPLASH" "$SCRIPT_DIR/rootfs/splash.img"
 fi

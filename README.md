@@ -27,10 +27,11 @@ This is honestly just a shitpost, but its a working shitpost, so enjoy.
    git clone <your-repo-url> nokia6300-rockbox
    cd nokia6300-rockbox
    ```
-2. Build Rockbox and the FAT32 root image (`rootfs/rockbox_cache.img`):
+2. Build Rockbox and the FAT32 root image (`rootfs/rockbox_cache.img`), optionally adding a custom boot logo (center-cropped to `240x320` as `rootfs/splash.img`):
    ```sh
-   ./build.sh
+   ./build.sh --splash my_logo.png
    ```
+   Omit `--splash my_logo.png` to keep the stock boot logo.
 3. Put the phone into Qualcomm EDL mode (`05c6:9008`) and connect it over USB. (On an existing install with ADB enabled, run `adb shell /sbin/edlreboot`.)
 4. Run the EDL installer:
    ```sh
