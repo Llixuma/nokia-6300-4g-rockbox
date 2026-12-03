@@ -11,9 +11,14 @@ SYSTEM_IMG="$SCRIPT_DIR/rootfs/rockbox_system.img"
 SPLASH_IMG="$SCRIPT_DIR/rootfs/splash.img"
 SKIP_USERDATA=0
 BOOT_ONLY=0
+SPLASH_SRC=""
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --splash)
+            SPLASH_SRC="${2:-}"
+            shift 2
+            ;;
         --skip-userdata-backup)
             SKIP_USERDATA=1
             shift
@@ -23,7 +28,7 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         *)
-            printf 'Usage: %s [--skip-userdata-backup] [--boot-only]\n' "$0" >&2
+            printf 'Usage: %s [--splash <image>] [--skip-userdata-backup] [--boot-only]\n' "$0" >&2
             exit 1
             ;;
     esac
@@ -94,7 +99,13 @@ if [ "$BOOT_ONLY" -eq 1 ]; then
 fi
 
 if [ ! -f "$CACHE_IMG" ]; then
-    "$SCRIPT_DIR/build.sh"
+    if [ -n "$SPLASH_SRC" ]; then
+        "$SCRIPT_DIR/build.sh" --splash "$SPLASH_SRC"
+    else
+        "$SCRIPT_DIR/build.sh"
+    fi
+elif [ -n "$SPLASH_SRC" ]; then
+    python3 "$SCRIPT_DIR/tools/src/logo_gen.py" "$SPLASH_SRC" "$SPLASH_IMG"
 fi
 
 for part in boot cache splash system; do

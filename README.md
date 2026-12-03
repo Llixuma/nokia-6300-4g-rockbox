@@ -12,32 +12,20 @@ This is honestly just a shitpost, but its a working shitpost, so enjoy.
 - **Controls**: Directional D-pad, center `OK` play/select, top-left/top-right and `*`/`#` volume keys, headphone jack detection, battery gauge, and persistent clock
 - **Storage over USB**: Automatic MicroSD (`microSD`), `2.39 GiB` internal FAT32 music storage (`Internal`), and on-demand Rockbox root sharing (`Settings -> System -> Expose Rockbox Root`)
 
-## Install (4 Steps, EDL)
+## Install
 
-### Prerequisites
+Requires Linux with `python3`, `git`, `make`, `curl`, `tar`, and `gcc`/`g++` (`build.sh` and `install_edl.sh` fetch the toolchain, sysroot, and `edl` automatically).
 
-- Linux with `python3`, `git`, `make`, `curl`, `tar`, and `gcc`/`g++` installed.
-- `./build.sh` downloads the `arm-linux-musleabihf` toolchain (`tools/toolchain`) and Alpine ARMv7 ALSA sysroot (`tools/sysroot`) automatically if missing (or override with `NOKIA6300_SDK_PATH` and `NOKIA6300_SYSROOT_PATH`).
-- `./install_edl.sh` clones `bkerler/edl` with its `Loaders` submodule into `tools/edl`.
-
-### Steps
-
-1. Clone this repository:
+1. Clone:
    ```sh
-   git clone <your-repo-url> nokia6300-rockbox
-   cd nokia6300-rockbox
+   git clone https://github.com/Llixuma/nokia-6300-4g-rockbox.git && cd nokia-6300-4g-rockbox
    ```
-2. Build Rockbox and the FAT32 root image (`rootfs/rockbox_cache.img`), optionally adding a custom boot logo (center-cropped to `240x320` as `rootfs/splash.img`):
-   ```sh
-   ./build.sh --splash my_logo.png
-   ```
-   Omit `--splash my_logo.png` to keep the stock boot logo.
-3. Put the phone into Qualcomm EDL mode (`05c6:9008`) and connect it over USB. (On an existing install with ADB enabled, run `adb shell /sbin/edlreboot`.)
-4. Run the EDL installer:
+2. Connect the phone in Qualcomm EDL mode (`05c6:9008`, or run `adb shell /sbin/edlreboot` on an existing install).
+3. Build, back up stock partitions, flash, and reboot into Rockbox:
    ```sh
    ./install_edl.sh
    ```
-   The installer backs up stock `boot`, `cache`, `splash`, `system`, and `userdata` to `backup/`, builds `rootfs/rockbox_boot.img` and a minimal native `rootfs/rockbox_system.img` (without KaiOS), flashes `boot`, `system`, and `cache` (plus `rootfs/splash.img` if present), and reboots into Rockbox. On first boot, untouched stock `userdata` is formatted as FAT32 (`ROCKBOX`) automatically.
+   Pass `--splash logo.png` to set a custom boot logo (auto center-cropped to `240x320`). Stock `userdata` is formatted as FAT32 (`ROCKBOX`) on first boot.
 
 ## Controls & USB Drives
 
@@ -58,10 +46,11 @@ Connecting the phone to a PC exposes **MicroSD** and **Internal** (`ROCKBOX`) as
 
 | Script | Option | Effect |
 | :--- | :--- | :--- |
+| `./install_edl.sh` | `--splash <image>` | Set custom boot logo (`240x320` center-crop -> `rootfs/splash.img`) |
+| `./install_edl.sh` | `--skip-userdata-backup` | Skip backing up stock `userdata` into `backup/userdata.bin` |
+| `./install_edl.sh` | `--boot-only` | Repack and flash `rootfs/rockbox_boot.img`, then reset |
 | `./build.sh` | `--overlay <dir>` | Copy extra files from `<dir>` into `rootfs/rockbox_cache.img` |
 | `./build.sh` | `--splash <image>` | Center-crop `<image>` to `240x320` `RGB565` as `rootfs/splash.img` |
-| `./install_edl.sh` | `--skip-userdata-backup` | Skip reading stock `userdata` into `backup/userdata.bin` |
-| `./install_edl.sh` | `--boot-only` | Repack and flash only `rootfs/rockbox_boot.img`, then reset |
 | `./apply_patch.sh` | `[target_dir]` | Clone/apply `nokia6300-rockbox-upstream.patch` into `target_dir` (default: `rockbox`) |
 
 ## More Details
