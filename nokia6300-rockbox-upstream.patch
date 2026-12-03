@@ -264,6 +264,586 @@ index d82c445..6b91bd3 100644
  #endif
           );
  
+diff --git a/apps/plugins/CATEGORIES b/apps/plugins/CATEGORIES
+index 902eb28..2508bda 100644
+--- a/apps/plugins/CATEGORIES
++++ b/apps/plugins/CATEGORIES
+@@ -14,6 +14,7 @@ brickmania,games
+ bubbles,games
+ calculator,apps
+ calendar,apps
++camera,apps
+ chessbox,games
+ chessclock,apps
+ chip8,viewers
+@@ -41,6 +42,7 @@ file_picker,viewers
+ fire,demos
+ fireworks,demos
+ firmware_flash,apps
++flashlight,apps
+ flipit,games
+ goban,games
+ greyscale,demos
+diff --git a/apps/plugins/SOURCES b/apps/plugins/SOURCES
+index 7ac7c16..8a0f62d 100644
+--- a/apps/plugins/SOURCES
++++ b/apps/plugins/SOURCES
+@@ -90,6 +90,11 @@ crypt_firmware.c
+ #endif
+ #endif
+ 
++#ifdef NOKIA_LINUX
++flashlight.c
++camera.c
++#endif
++
+ /* Overlays loaders */
+ 
+ #if defined(HAVE_LCD_COLOR) && (LCD_STRIDEFORMAT == HORIZONTAL_STRIDE) && !defined(RG_NANO) /* Build issues */
+diff --git a/apps/plugins/camera.c b/apps/plugins/camera.c
+new file mode 100644
+index 0000000..2d988a2
+--- /dev/null
++++ b/apps/plugins/camera.c
+@@ -0,0 +1,330 @@
++#include "plugin.h"
++#include "lib/helper.h"
++#include <fcntl.h>
++#include <signal.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <sys/wait.h>
++#include <time.h>
++#include <unistd.h>
++
++enum cam_flash_mode {
++    FLASH_OFF = 0,
++    FLASH_AUTO_ON,
++    FLASH_TORCH,
++    FLASH_COUNT
++};
++
++static const char * const flash_names[FLASH_COUNT] = {
++    "OFF",
++    "FLASH",
++    "TORCH"
++};
++
++static uint16_t frame_buf[LCD_WIDTH * LCD_HEIGHT];
++
++static void write_sysfs_str(const char *path, const char *val, size_t len)
++{
++    int fd = open(path, O_WRONLY);
++    if (fd >= 0) {
++        (void)write(fd, val, len);
++        close(fd);
++    }
++}
++
++static void set_led_brightness(int val)
++{
++    char buf[16];
++    int n = snprintf(buf, sizeof(buf), "%d\n", val);
++    if (n > 0) {
++        write_sysfs_str("/sys/class/leds/flashlight_1/brightness", buf, (size_t)n);
++        write_sysfs_str("/sys/class/leds/flashlight/brightness", buf, (size_t)n);
++    }
++}
++
++static pid_t find_daemon_pid(void)
++{
++    int fd = open("/data/cam_daemon.pid", O_RDONLY);
++    if (fd >= 0) {
++        char buf[32];
++        ssize_t n = read(fd, buf, sizeof(buf) - 1);
++        close(fd);
++        if (n > 0) {
++            pid_t p;
++            buf[n] = '\0';
++            p = (pid_t)atoi(buf);
++            if (p > 1 && kill(p, 0) == 0)
++                return p;
++        }
++    }
++    return -1;
++}
++
++static pid_t start_daemon(void)
++{
++    pid_t existing = find_daemon_pid();
++    pid_t pid;
++    if (existing > 0)
++        return existing;
++    pid = fork();
++    if (pid == 0) {
++        int dfd = open("/dev/null", O_RDWR);
++        if (dfd >= 0) {
++            dup2(dfd, 0);
++            dup2(dfd, 1);
++            dup2(dfd, 2);
++            if (dfd > 2)
++                close(dfd);
++        }
++        for (int fd = 3; fd < 256; fd++)
++            close(fd);
++        (void)chdir("/");
++        setenv("LD_LIBRARY_PATH", "/system/lib:/system/vendor/lib:/data/cam_stage/lib:/data/cam_stage/vendor/lib", 1);
++        if (access("/system/bin/mm-qcamera-daemon", X_OK) == 0)
++            execl("/system/bin/mm-qcamera-daemon", "mm-qcamera-daemon", (char *)NULL);
++        execl("/data/cam_stage/bin/mm-qcamera-daemon", "mm-qcamera-daemon", (char *)NULL);
++        _exit(127);
++    }
++    if (pid > 0) {
++        int fd = open("/data/cam_daemon.pid", O_WRONLY | O_CREAT | O_TRUNC, 0644);
++        if (fd >= 0) {
++            char buf[32];
++            int n = snprintf(buf, sizeof(buf), "%d\n", (int)pid);
++            if (n > 0)
++                (void)write(fd, buf, (size_t)n);
++            close(fd);
++        }
++        usleep(1200000);
++    }
++    return pid;
++}
++
++static pid_t start_bridge(void)
++{
++    pid_t pid = fork();
++    if (pid == 0) {
++        int dfd = open("/dev/null", O_RDWR);
++        if (dfd >= 0) {
++            dup2(dfd, 0);
++            dup2(dfd, 1);
++            dup2(dfd, 2);
++            if (dfd > 2)
++                close(dfd);
++        }
++        for (int fd = 3; fd < 256; fd++)
++            close(fd);
++        (void)chdir("/");
++        setenv("LD_LIBRARY_PATH", "/system/lib:/system/vendor/lib:/data/cam_stage/lib:/data/cam_stage/vendor/lib", 1);
++        if (access("/system/bin/cam_bridge", X_OK) == 0)
++            execl("/system/bin/cam_bridge", "cam_bridge", (char *)NULL);
++        execl("/data/cam_stage/bin/cam_bridge", "cam_bridge", (char *)NULL);
++        _exit(127);
++    }
++    return pid;
++}
++
++static void stop_bridge(pid_t pid)
++{
++    if (pid > 0) {
++        kill(pid, SIGTERM);
++        for (int i = 0; i < 30; i++) {
++            int st = 0;
++            if (waitpid(pid, &st, WNOHANG) != 0)
++                return;
++            usleep(50000);
++        }
++        kill(pid, SIGKILL);
++        waitpid(pid, NULL, 0);
++    }
++}
++
++static bool read_preview_frame(void)
++{
++    int fd = open("/data/cam_preview.rgb565", O_RDONLY);
++    size_t total = 0;
++    uint8_t *dst = (uint8_t *)frame_buf;
++    if (fd < 0)
++        return false;
++    while (total < sizeof(frame_buf)) {
++        ssize_t n = read(fd, dst + total, sizeof(frame_buf) - total);
++        if (n <= 0)
++            break;
++        total += (size_t)n;
++    }
++    close(fd);
++    return total == sizeof(frame_buf);
++}
++
++static void draw_screen(bool has_frame, enum cam_flash_mode fmode, const char *toast)
++{
++    char line[48];
++    unsigned top_bg = LCD_RGBPACK(16, 18, 24);
++    unsigned fg = LCD_RGBPACK(244, 246, 250);
++    unsigned dim = LCD_RGBPACK(170, 180, 195);
++    unsigned accent = (fmode == FLASH_OFF) ? dim : LCD_RGBPACK(255, 204, 51);
++    fb_data *lcd = (fb_data *)frame_buf;
++
++    if (has_frame) {
++        rb->lcd_bitmap(lcd, 0, 0, LCD_WIDTH, LCD_HEIGHT);
++    } else {
++        rb->lcd_set_background(LCD_RGBPACK(10, 12, 16));
++        rb->lcd_clear_display();
++        rb->lcd_set_foreground(dim);
++        rb->lcd_putsxy(56, 150, "Starting camera...");
++    }
++
++    rb->lcd_set_foreground(top_bg);
++    rb->lcd_fillrect(0, 0, LCD_WIDTH, 24);
++    rb->lcd_fillrect(0, LCD_HEIGHT - 26, LCD_WIDTH, 26);
++
++    rb->lcd_set_background(top_bg);
++    rb->lcd_set_foreground(fg);
++    rb->lcd_putsxy(8, 5, "CAMERA");
++    rb->lcd_set_foreground(accent);
++    snprintf(line, sizeof(line), "FLASH:%s", flash_names[fmode]);
++    rb->lcd_putsxy(142, 5, line);
++
++    if (toast && toast[0]) {
++        rb->lcd_set_foreground(LCD_RGBPACK(28, 86, 46));
++        rb->lcd_fillrect(12, 264, LCD_WIDTH - 24, 24);
++        rb->lcd_set_background(LCD_RGBPACK(28, 86, 46));
++        rb->lcd_set_foreground(fg);
++        rb->lcd_putsxy(18, 269, toast);
++    }
++
++    rb->lcd_set_background(top_bg);
++    rb->lcd_set_foreground(dim);
++    rb->lcd_putsxy(8, LCD_HEIGHT - 19, "OK:Snap  L/R:Flash  Back:Exit");
++    rb->lcd_update();
++}
++
++static bool capture_photo(enum cam_flash_mode fmode, char *out_name, size_t out_sz)
++{
++    char full_path[256];
++    struct tm *tm_now;
++    time_t now;
++    int fd;
++    bool ok = false;
++
++    mkdir("/mnt/media_rw/internal/DCIM", 0775);
++    now = time(NULL);
++    tm_now = localtime(&now);
++    if (tm_now) {
++        snprintf(out_name, out_sz, "IMG_%04d%02d%02d_%02d%02d%02d.bmp",
++                 tm_now->tm_year + 1900, tm_now->tm_mon + 1, tm_now->tm_mday,
++                 tm_now->tm_hour, tm_now->tm_min, tm_now->tm_sec);
++    } else {
++        snprintf(out_name, out_sz, "IMG_%ld.bmp", (long)now);
++    }
++    snprintf(full_path, sizeof(full_path), "/mnt/media_rw/internal/DCIM/%s", out_name);
++
++    if (fmode == FLASH_AUTO_ON) {
++        set_led_brightness(255);
++        usleep(120000);
++    }
++
++    unlink("/data/cam_snap.done");
++    fd = open("/data/cam_snap.req", O_WRONLY | O_CREAT | O_TRUNC, 0644);
++    if (fd >= 0) {
++        size_t plen = strlen(full_path);
++        (void)write(fd, full_path, plen);
++        close(fd);
++        for (int i = 0; i < 60; i++) {
++            if (access("/data/cam_snap.done", F_OK) == 0) {
++                unlink("/data/cam_snap.done");
++                sync();
++                ok = true;
++                break;
++            }
++            usleep(50000);
++        }
++    }
++
++    if (fmode == FLASH_AUTO_ON)
++        set_led_brightness(0);
++
++    return ok;
++}
++
++enum plugin_status plugin_start(const void *parameter)
++{
++    enum cam_flash_mode fmode = FLASH_OFF;
++    pid_t daemon_pid;
++    pid_t bridge_pid;
++    bool has_frame = false;
++    char toast[48];
++    long toast_until = 0;
++
++    (void)parameter;
++
++    toast[0] = '\0';
++    rb->lcd_set_backdrop(NULL);
++    backlight_ignore_timeout();
++    write_sysfs_str("/sys/class/leds/flashlight_1/trigger", "none\n", 5);
++    set_led_brightness(0);
++    unlink("/data/cam_preview.rgb565");
++    unlink("/data/cam_snap.req");
++    unlink("/data/cam_snap.done");
++
++    mkdir("/data/misc/camera", 0775);
++    daemon_pid = start_daemon();
++    bridge_pid = start_bridge();
++
++    while (1) {
++        int button;
++
++        if (read_preview_frame())
++            has_frame = true;
++
++        if (toast[0] && TIME_AFTER(*rb->current_tick, toast_until))
++            toast[0] = '\0';
++
++        draw_screen(has_frame, fmode, toast);
++
++        button = rb->button_get_w_tmo(3);
++        switch (button) {
++        case BUTTON_PLAY:
++            if (has_frame) {
++                char fname[36];
++                if (capture_photo(fmode, fname, sizeof(fname)))
++                    snprintf(toast, sizeof(toast), "Saved %s", fname);
++                else
++                    snprintf(toast, sizeof(toast), "Capture failed");
++                toast_until = *rb->current_tick + HZ * 2;
++            }
++            break;
++
++        case BUTTON_LEFT:
++            fmode = (enum cam_flash_mode)((fmode + FLASH_COUNT - 1) % FLASH_COUNT);
++            set_led_brightness(fmode == FLASH_TORCH ? 255 : 0);
++            break;
++
++        case BUTTON_RIGHT:
++            fmode = (enum cam_flash_mode)((fmode + 1) % FLASH_COUNT);
++            set_led_brightness(fmode == FLASH_TORCH ? 255 : 0);
++            break;
++
++        case BUTTON_BACK:
++        case BUTTON_POWER:
++            set_led_brightness(0);
++            backlight_use_settings();
++            stop_bridge(bridge_pid);
++            stop_bridge(daemon_pid);
++            unlink("/data/cam_daemon.pid");
++            return PLUGIN_OK;
++
++        default:
++            if (rb->default_event_handler(button) == SYS_USB_CONNECTED) {
++                set_led_brightness(0);
++                backlight_use_settings();
++                stop_bridge(bridge_pid);
++                stop_bridge(daemon_pid);
++                unlink("/data/cam_daemon.pid");
++                return PLUGIN_USB_CONNECTED;
++            }
++            break;
++        }
++    }
++}
+diff --git a/apps/plugins/flashlight.c b/apps/plugins/flashlight.c
+new file mode 100644
+index 0000000..eafb3fb
+--- /dev/null
++++ b/apps/plugins/flashlight.c
+@@ -0,0 +1,202 @@
++#include "plugin.h"
++#include "lib/helper.h"
++#include <fcntl.h>
++#include <stdio.h>
++#include <unistd.h>
++
++enum flash_mode {
++    MODE_STEADY = 0,
++    MODE_STROBE,
++    MODE_SOS,
++    MODE_COUNT
++};
++
++static const char * const mode_names[MODE_COUNT] = {
++    "STEADY",
++    "STROBE",
++    "SOS"
++};
++
++static const int sos_pattern[] = {
++    150, 150, 150, 150, 150, 450,
++    450, 150, 450, 150, 450, 450,
++    150, 150, 150, 150, 150, 900
++};
++
++static void write_sysfs_str(const char *path, const char *val, size_t len)
++{
++    int fd = open(path, O_WRONLY);
++    if (fd >= 0) {
++        (void)write(fd, val, len);
++        close(fd);
++    }
++}
++
++static void set_led_brightness(int val)
++{
++    char buf[16];
++    int n = snprintf(buf, sizeof(buf), "%d\n", val);
++    if (n > 0) {
++        write_sysfs_str("/sys/class/leds/flashlight_1/brightness", buf, (size_t)n);
++        write_sysfs_str("/sys/class/leds/flashlight/brightness", buf, (size_t)n);
++    }
++}
++
++static void draw_ui(bool on, enum flash_mode mode, bool led_lit, int strobe_ms)
++{
++    char line[48];
++    int w = LCD_WIDTH;
++    int h = LCD_HEIGHT;
++    unsigned bg = LCD_RGBPACK(18, 20, 26);
++    unsigned card = LCD_RGBPACK(32, 36, 46);
++    unsigned fg = LCD_RGBPACK(240, 244, 250);
++    unsigned dim = LCD_RGBPACK(150, 160, 175);
++    unsigned accent = on ? (led_lit ? LCD_RGBPACK(255, 204, 51) : LCD_RGBPACK(180, 140, 40))
++                         : LCD_RGBPACK(70, 78, 94);
++    unsigned badge_txt = on ? LCD_RGBPACK(20, 20, 20) : LCD_RGBPACK(210, 215, 225);
++
++    rb->lcd_set_background(bg);
++    rb->lcd_set_foreground(fg);
++    rb->lcd_clear_display();
++
++    rb->lcd_set_foreground(card);
++    rb->lcd_fillrect(0, 0, w, 34);
++    rb->lcd_set_background(card);
++    rb->lcd_set_foreground(fg);
++    rb->lcd_putsxy(12, 9, "FLASHLIGHT");
++
++    rb->lcd_set_foreground(accent);
++    rb->lcd_fillrect(30, 56, w - 60, 72);
++    rb->lcd_set_background(accent);
++    rb->lcd_set_foreground(badge_txt);
++    rb->lcd_putsxy(on ? 108 : 104, 84, on ? "ON" : "OFF");
++
++    rb->lcd_set_foreground(card);
++    rb->lcd_fillrect(16, 152, w - 32, 48);
++    rb->lcd_set_background(card);
++    rb->lcd_set_foreground(dim);
++    rb->lcd_putsxy(26, 158, "MODE");
++    rb->lcd_set_foreground(fg);
++    snprintf(line, sizeof(line), "<  %s  >", mode_names[mode]);
++    rb->lcd_putsxy(26, 178, line);
++
++    if (mode == MODE_STROBE) {
++        rb->lcd_set_foreground(card);
++        rb->lcd_fillrect(16, 210, w - 32, 48);
++        rb->lcd_set_background(card);
++        rb->lcd_set_foreground(dim);
++        rb->lcd_putsxy(26, 216, "STROBE INTERVAL");
++        rb->lcd_set_foreground(fg);
++        snprintf(line, sizeof(line), "%d ms", strobe_ms);
++        rb->lcd_putsxy(26, 236, line);
++    }
++
++    rb->lcd_set_background(bg);
++    rb->lcd_set_foreground(dim);
++    rb->lcd_putsxy(16, h - 48, "OK: On/Off   L/R: Mode");
++    rb->lcd_putsxy(16, h - 28, mode == MODE_STROBE ? "U/D: Speed   Back: Exit" : "Back: Exit");
++
++    rb->lcd_update();
++}
++
++enum plugin_status plugin_start(const void *parameter)
++{
++    bool on = true;
++    bool led_lit = true;
++    enum flash_mode mode = MODE_STEADY;
++    int strobe_ms = 120;
++    int sos_idx = 0;
++    long next_tick;
++    bool dirty = true;
++
++    (void)parameter;
++
++    rb->lcd_set_backdrop(NULL);
++    backlight_ignore_timeout();
++    write_sysfs_str("/sys/class/leds/flashlight_1/trigger", "none\n", 5);
++    set_led_brightness(255);
++    next_tick = *rb->current_tick + (HZ * strobe_ms) / 1000;
++
++    while (1) {
++        int timeout = 10;
++        int button;
++
++        if (on && mode != MODE_STEADY)
++            timeout = 2;
++
++        if (dirty) {
++            set_led_brightness((on && led_lit) ? 255 : 0);
++            draw_ui(on, mode, led_lit, strobe_ms);
++            dirty = false;
++        }
++
++        button = rb->button_get_w_tmo(timeout);
++        switch (button) {
++        case BUTTON_PLAY:
++            on = !on;
++            led_lit = on;
++            sos_idx = 0;
++            next_tick = *rb->current_tick + (HZ * (mode == MODE_SOS ? sos_pattern[0] : strobe_ms)) / 1000;
++            dirty = true;
++            break;
++
++        case BUTTON_LEFT:
++            mode = (enum flash_mode)((mode + MODE_COUNT - 1) % MODE_COUNT);
++            led_lit = on;
++            sos_idx = 0;
++            next_tick = *rb->current_tick + (HZ * (mode == MODE_SOS ? sos_pattern[0] : strobe_ms)) / 1000;
++            dirty = true;
++            break;
++
++        case BUTTON_RIGHT:
++            mode = (enum flash_mode)((mode + 1) % MODE_COUNT);
++            led_lit = on;
++            sos_idx = 0;
++            next_tick = *rb->current_tick + (HZ * (mode == MODE_SOS ? sos_pattern[0] : strobe_ms)) / 1000;
++            dirty = true;
++            break;
++
++        case BUTTON_UP:
++        case BUTTON_VOL_UP:
++            if (mode == MODE_STROBE && strobe_ms > 40) {
++                strobe_ms -= 20;
++                dirty = true;
++            }
++            break;
++
++        case BUTTON_DOWN:
++        case BUTTON_VOL_DOWN:
++            if (mode == MODE_STROBE && strobe_ms < 500) {
++                strobe_ms += 20;
++                dirty = true;
++            }
++            break;
++
++        case BUTTON_BACK:
++        case BUTTON_POWER:
++            set_led_brightness(0);
++            backlight_use_settings();
++            return PLUGIN_OK;
++
++        default:
++            if (rb->default_event_handler(button) == SYS_USB_CONNECTED) {
++                set_led_brightness(0);
++                backlight_use_settings();
++                return PLUGIN_USB_CONNECTED;
++            }
++            break;
++        }
++
++        if (on && mode != MODE_STEADY && TIME_AFTER(*rb->current_tick, next_tick)) {
++            if (mode == MODE_STROBE) {
++                led_lit = !led_lit;
++                next_tick = *rb->current_tick + (HZ * strobe_ms) / 1000;
++            } else {
++                sos_idx = (sos_idx + 1) % (int)(sizeof(sos_pattern) / sizeof(sos_pattern[0]));
++                led_lit = (sos_idx % 2) == 0;
++                next_tick = *rb->current_tick + (HZ * sos_pattern[sos_idx]) / 1000;
++            }
++            dirty = true;
++        }
++    }
++}
 diff --git a/firmware/SOURCES b/firmware/SOURCES
 index 0c5dd1e..e3182d9 100644
 --- a/firmware/SOURCES
@@ -1602,7 +2182,7 @@ index 0000000..d82956a
 +
 +#endif
 diff --git a/firmware/target/hosted/pcm-alsa.c b/firmware/target/hosted/pcm-alsa.c
-index 10b379b..d62e128 100644
+index 10b379b..88c656d 100644
 --- a/firmware/target/hosted/pcm-alsa.c
 +++ b/firmware/target/hosted/pcm-alsa.c
 @@ -31,6 +31,9 @@
@@ -1707,7 +2287,7 @@ index 10b379b..d62e128 100644
  
      /* choose all parameters */
      err = snd_pcm_hw_params_any(handle, params);
-@@ -381,6 +444,168 @@ static bool copy_frames(bool first)
+@@ -381,6 +444,165 @@ static bool copy_frames(bool first)
      return true;
  }
  
@@ -1837,9 +2417,6 @@ index 10b379b..d62e128 100644
 +                wrote = 1;
 +            }
 +
-+            if (play_active && snd_pcm_state(handle) == SND_PCM_STATE_PREPARED)
-+                snd_pcm_start(handle);
-+
 +            if (play_active && need_poll) {
 +                int cnt = snd_pcm_poll_descriptors_count(handle);
 +                if (cnt > 0 && cnt <= 4) {
@@ -1876,7 +2453,7 @@ index 10b379b..d62e128 100644
  static void async_callback(snd_async_handler_t *ahandler)
  {
      int err;
-@@ -496,11 +721,45 @@ static void async_callback(snd_async_handler_t *ahandler)
+@@ -496,11 +718,45 @@ static void async_callback(snd_async_handler_t *ahandler)
  abort:
      pthread_mutex_unlock(&pcm_mtx);
  }
@@ -1922,7 +2499,7 @@ index 10b379b..d62e128 100644
      if (handle) {
          snd_pcm_drain(handle);
  #ifdef AUDIOHW_MUTE_ON_STOP
-@@ -514,6 +773,7 @@ static void close_hwdev(void)
+@@ -514,6 +770,7 @@ static void close_hwdev(void)
  
          handle = NULL;
      }
@@ -1930,7 +2507,7 @@ index 10b379b..d62e128 100644
      current_alsa_device = NULL;
  
  #ifdef HAVE_RECORDING
-@@ -557,6 +817,20 @@ static void open_hwdev(const char *device, snd_pcm_stream_t mode)
+@@ -557,6 +814,20 @@ static void open_hwdev(const char *device, snd_pcm_stream_t mode)
      pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
      pthread_mutex_init(&pcm_mtx, &attr);
  
@@ -1951,7 +2528,7 @@ index 10b379b..d62e128 100644
      /* assign alternative stack for the signal handlers */
      stack_t ss = {
          .ss_sp = signal_stack,
-@@ -585,6 +859,7 @@ static void open_hwdev(const char *device, snd_pcm_stream_t mode)
+@@ -585,6 +856,7 @@ static void open_hwdev(const char *device, snd_pcm_stream_t mode)
      {
          panicf("Unable to install alternative signal stack: %s", strerror(err));
      }
@@ -1959,7 +2536,7 @@ index 10b379b..d62e128 100644
  
  #ifdef HAVE_RECORDING
      current_alsa_mode = mode;
-@@ -619,7 +894,12 @@ static void sink_unlock(void)
+@@ -619,7 +891,12 @@ static void sink_unlock(void)
  
  static void sink_set_freq_nolock(uint16_t freq)
  {
@@ -1972,7 +2549,7 @@ index 10b379b..d62e128 100644
  
      logf("PCM DMA Settings %d %lu", last_sample_rate, sampr);
  
-@@ -629,6 +909,9 @@ static void sink_set_freq_nolock(uint16_t freq)
+@@ -629,6 +906,9 @@ static void sink_set_freq_nolock(uint16_t freq)
  
  #ifdef AUDIOHW_MUTE_ON_SRATE_CHANGE
          audiohw_mute(true);
@@ -1982,7 +2559,7 @@ index 10b379b..d62e128 100644
  #endif
          snd_pcm_drop(handle);
  
-@@ -654,10 +937,17 @@ static void sink_dma_stop(void)
+@@ -654,10 +934,17 @@ static void sink_dma_stop(void)
  {
      logf("PCM DMA stop (%d)", snd_pcm_state(handle));
  
@@ -2000,7 +2577,7 @@ index 10b379b..d62e128 100644
  #ifdef AUDIOHW_MUTE_ON_STOP
      audiohw_mute(true);
  #endif
-@@ -669,6 +959,9 @@ static void sink_dma_start(const void *addr, size_t size)
+@@ -669,6 +956,9 @@ static void sink_dma_start(const void *addr, size_t size)
  
      pcm_data = addr;
      pcm_size = size;
@@ -2010,7 +2587,7 @@ index 10b379b..d62e128 100644
  
  #if !defined(AUDIOHW_MUTE_ON_STOP) && defined(AUDIOHW_MUTE_ON_SRATE_CHANGE)
      audiohw_mute(false);
-@@ -682,6 +975,9 @@ static void sink_dma_start(const void *addr, size_t size)
+@@ -682,6 +972,9 @@ static void sink_dma_start(const void *addr, size_t size)
          switch (state)
          {
              case SND_PCM_STATE_RUNNING:
@@ -2020,7 +2597,7 @@ index 10b379b..d62e128 100644
  #if defined(AUDIOHW_MUTE_ON_STOP)
                  audiohw_mute(false);
  #endif
-@@ -720,24 +1016,44 @@ static void sink_dma_start(const void *addr, size_t size)
+@@ -720,26 +1013,44 @@ static void sink_dma_start(const void *addr, size_t size)
                  }
  #else
                  /* Fill buffer with proper sample data */
@@ -2045,27 +2622,28 @@ index 10b379b..d62e128 100644
 +                        break;
                      }
                  }
-+#endif
+ #endif
 +#ifdef NOKIA_LINUX
-+                if (!wrote_any) {
-+                    nokia_start_play_thread();
-+                    return;
-+                }
++                (void)wrote_any;
++                nokia_start_play_thread();
++#if defined(AUDIOHW_MUTE_ON_STOP)
++                audiohw_mute(false);
++#endif
++                return;
 +#else
 +                (void)wrote_any;
- #endif
                  err = snd_pcm_start(handle);
                  if (err < 0) {
                      logf("start error: %s", snd_strerror(err));
                      /* We will recover on the next iteration */
                  }
-+#ifdef NOKIA_LINUX
-+                nokia_start_play_thread();
-+#endif
- 
+-
                  break;
++#endif
              }
-@@ -771,12 +1087,21 @@ unsigned int pcm_alsa_get_xruns(void)
+             case SND_PCM_STATE_DRAINING:
+                 /* run until drained */
+@@ -771,12 +1082,21 @@ unsigned int pcm_alsa_get_xruns(void)
  }
  
  struct pcm_sink builtin_pcm_sink = {
