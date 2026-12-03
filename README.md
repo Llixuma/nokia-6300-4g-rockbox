@@ -11,6 +11,7 @@ This is honestly just a shitpost, but its a working shitpost, so enjoy.
 - **Audio**: Dedicated `48 kHz` playback thread pinned to CPU `3`, untweaked headphone output, and speaker-only `150 Hz` / `350 Hz` protection filtering
 - **Controls**: Directional D-pad, center `OK` play/select, top-left/top-right and `*`/`#` volume keys, headphone jack detection, battery gauge, and persistent clock
 - **Storage over USB**: Automatic MicroSD (`microSD`), `2.39 GiB` internal FAT32 music storage (`Internal`), and on-demand Rockbox root sharing (`Settings -> System -> Expose Rockbox Root`)
+- **Camera and Flashlight**: Rear camera plugin (`camera.rock`) with `240x320` live preview and `480x640` BMP capture to `/Internal/DCIM/`, plus flashlight plugin (`flashlight.rock`) with steady, strobe, and SOS modes
 
 ## Install
 
