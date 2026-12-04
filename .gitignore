@@ -1,7 +1,5 @@
 backup/
 stock_unpack/
-tools/toolchain/
-tools/sysroot/
 tools/venv/
 tools/edl/
 tools/loaders/
@@ -18,3 +16,10 @@ graphify-out/
 .orion/
 memory/
 themes/
+__pycache__/
+*.pyc
+rootfs/stock_rb_ramdisk/sbin/edlreboot
+rootfs/stock_rb_ramdisk/sbin/fbgrab
+rootfs/stock_rb_ramdisk/sbin/hwprobe
+rootfs/stock_rb_ramdisk/sbin/sendkey
+rootfs/stock_rb_ramdisk/sbin/usb_root_mode

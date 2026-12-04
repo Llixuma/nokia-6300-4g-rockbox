@@ -209,6 +209,18 @@ def resolve_libs(img, staging, seed_paths):
                     break
 
 
+def extract_group(img, staging, paths, mode, required=False):
+    out = []
+    for rel in paths:
+        dst = extract_entry(img, rel, staging, mode)
+        if not dst:
+            if required:
+                raise RuntimeError(f"Required entry missing in {img}: {rel}")
+            continue
+        out.append(dst)
+    return out
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--system-backup", required=True)
@@ -224,21 +236,9 @@ def main():
             os.makedirs(os.path.join(staging, d), exist_ok=True)
 
         extracted_elfs = []
-        for rel in REQUIRED_BINS:
-            dst = extract_entry(args.system_backup, rel, staging, 0o755)
-            if not dst:
-                raise RuntimeError(f"Required binary missing in {args.system_backup}: {rel}")
-            extracted_elfs.append(dst)
-
-        for rel in OPTIONAL_BINS:
-            dst = extract_entry(args.system_backup, rel, staging, 0o755)
-            if dst:
-                extracted_elfs.append(dst)
-
-        for rel in OPTIONAL_LIBS:
-            dst = extract_entry(args.system_backup, rel, staging, 0o644)
-            if dst:
-                extracted_elfs.append(dst)
+        extracted_elfs.extend(extract_group(args.system_backup, staging, REQUIRED_BINS, 0o755, required=True))
+        extracted_elfs.extend(extract_group(args.system_backup, staging, OPTIONAL_BINS, 0o755))
+        extracted_elfs.extend(extract_group(args.system_backup, staging, OPTIONAL_LIBS, 0o644))
 
         bin_entries = list_dir(args.system_backup, "bin")
         present_bins = set(os.listdir(os.path.join(staging, "bin")))

@@ -14,7 +14,7 @@ This port runs Rockbox natively inside the Nokia 6300 4G (`TA-1286`, Qualcomm `M
 | `splash` | Optional `240x320` raw 16-bit boot logo (`rootfs/splash.img`) | — |
 | `recovery`, `misc` | Untouched stock partitions | — |
 
-At boot, `sbin/run_rockbox.sh` mounts `/cache` as FAT32, copies `rockbox.nokia6300` into RAM (`/data/rockbox.nokia6300`), runs from `/`, and writes logs to `/data/rockbox.log`. Because the running process keeps its executable, working directory, and log file off `/cache`, selecting **Expose Rockbox Root** unloads UI fonts, stops playback, unmounts `/cache` and its `microSD`/`Internal` bind-mounts cleanly, exports `cache` to an attached computer over `lun.2`, and holds Rockbox in a modal USB screen until `RBROOT` is ejected on the PC and Back or OK is pressed to remount `/cache` and reload settings.
+At boot, `sbin/run_rockbox.sh` mounts `/cache` as FAT32, copies `rockbox.nokia6300` into RAM (`/data/rockbox.nokia6300`), runs from `/`, and writes logs to `/data/rockbox.log` while `sbin/usb_lun_watch.sh` re-attaches `lun.0`/`lun.1` on disconnect if ejected from a PC. Because `settings_menu.c` stops audio, closes file descriptors, and `exec`s `/sbin/usb_root_mode` (releasing `musl`-mapped codecs and `/cache` handles), `/sbin/expose_root.sh` unmounts `/cache` and its bind-mounts cleanly, exports `cache` over `lun.2`, waits until `RBROOT` is ejected and Back or OK is pressed, runs `/sbin/unexpose_root.sh`, and lets `init` restart Rockbox fresh.
 
 To prevent the hardware watchdog from resetting the phone, stock platform services keep running while the KaiOS shell and boot-tamper checks are disabled in `rootfs/stock_rb_ramdisk/`. Android `/data` runs in RAM (`tmpfs`), freeing all of `userdata` for music.
 
@@ -73,6 +73,9 @@ edl reset
 | `apply_patch.sh` | Clones upstream Rockbox (`2cd9df1d7d`) and applies the port patch |
 | `build.sh` | Builds `rockbox.nokia6300`, `rockbox-full.zip`, and `rootfs/rockbox_cache.img` |
 | `install_edl.sh` | Pulls `bkerler/edl` if needed, backs up stock partitions, builds native `boot`/`system`, flashes over EDL, and resets |
-| `nokia6300-rockbox-upstream.patch` | Complete 27-file patch against upstream Rockbox |
+| `nokia6300-rockbox-upstream.patch` | Complete 31-file patch against upstream Rockbox |
 | `rootfs/stock_rb_ramdisk/` | Adapted ramdisk, init scripts, `musl`/ALSA libraries, and `busybox` |
-| `tools/src/` | `pack_bootimg.py`, `unpack_bootimg.py`, `make_native_system.py`, `make_fat32.py`, `logo_gen.py`, `fbgrab.c`, `sendkey.c`, `edlreboot.c`, `hwprobe.c`, `tcpsh.c` |
+| `tools/src/` | `pack_bootimg.py`, `unpack_bootimg.py`, `make_native_system.py`, `make_fat32.py`, `logo_gen.py`, `cam_bridge.c`, `usb_root_mode.c`, `fbgrab.c`, `sendkey.c`, `edlreboot.c`, `hwprobe.c` |
+| `tools/toolchain/` | Bundled `arm-linux-musleabihf-gcc` cross-compiler (`11.2.1`) |
+| `tools/sysroot/` | Bundled Alpine ARMv7 ALSA (`usr/include/alsa/asoundlib.h`) and `musl` sysroot |
+| `LICENSE` | GNU General Public License v3.0 |

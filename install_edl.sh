@@ -13,10 +13,16 @@ SKIP_USERDATA=0
 BOOT_ONLY=0
 SPLASH_SRC=""
 
+usage() {
+    printf 'Usage: %s [--splash <image>] [--skip-userdata-backup] [--boot-only]\n' "$0" >&2
+    exit 1
+}
+
 while [ $# -gt 0 ]; do
     case "$1" in
         --splash)
-            SPLASH_SRC="${2:-}"
+            [ $# -ge 2 ] || usage
+            SPLASH_SRC="$2"
             shift 2
             ;;
         --skip-userdata-backup)
@@ -28,8 +34,7 @@ while [ $# -gt 0 ]; do
             shift
             ;;
         *)
-            printf 'Usage: %s [--splash <image>] [--skip-userdata-backup] [--boot-only]\n' "$0" >&2
-            exit 1
+            usage
             ;;
     esac
 done
@@ -48,41 +53,23 @@ ensure_edl() {
 }
 
 run_edl() {
-    LOADER_ARG=""
-    if [ -n "${EDL_LOADER:-}" ]; then
-        LOADER_ARG="$EDL_LOADER"
-    elif [ -f "$DEFAULT_LOADER" ]; then
+    LOADER_ARG="${EDL_LOADER:-}"
+    if [ -z "$LOADER_ARG" ] && [ -f "$DEFAULT_LOADER" ]; then
         LOADER_ARG="$DEFAULT_LOADER"
     fi
+    if [ -n "$LOADER_ARG" ]; then
+        set -- --loader "$LOADER_ARG" "$@"
+    fi
     if [ -n "${EDL_BIN:-}" ]; then
-        if [ -n "$LOADER_ARG" ]; then
-            "$EDL_BIN" --loader "$LOADER_ARG" "$@"
-        else
-            "$EDL_BIN" "$@"
-        fi
+        "$EDL_BIN" "$@"
     elif command -v edl >/dev/null 2>&1; then
-        if [ -n "$LOADER_ARG" ]; then
-            edl --loader "$LOADER_ARG" "$@"
-        else
-            edl "$@"
-        fi
+        edl "$@"
     else
-        if [ -n "$LOADER_ARG" ]; then
-            "$SCRIPT_DIR/tools/venv/bin/python" "$SCRIPT_DIR/tools/edl/edl.py" --loader "$LOADER_ARG" "$@"
-        else
-            "$SCRIPT_DIR/tools/venv/bin/python" "$SCRIPT_DIR/tools/edl/edl.py" "$@"
-        fi
+        "$SCRIPT_DIR/tools/venv/bin/python" "$SCRIPT_DIR/tools/edl/edl.py" "$@"
     fi
 }
 
-ensure_edl
-
-mkdir -p "$BACKUP_DIR"
-
-if [ "$BOOT_ONLY" -eq 1 ]; then
-    if [ ! -f "$BACKUP_DIR/boot.bin" ]; then
-        run_edl r boot "$BACKUP_DIR/boot.bin"
-    fi
+pack_boot() {
     if [ ! -f "$UNPACK_KERNEL" ]; then
         python3 "$SCRIPT_DIR/tools/src/unpack_bootimg.py" \
             --boot "$BACKUP_DIR/boot.bin" \
@@ -93,6 +80,17 @@ if [ "$BOOT_ONLY" -eq 1 ]; then
         --rootfs "$SCRIPT_DIR/rootfs/stock_rb_ramdisk" \
         --out "$BOOT_IMG" \
         --out-cpio "$SCRIPT_DIR/rootfs/stock_rb_ramdisk.cpio.gz"
+}
+
+ensure_edl
+
+mkdir -p "$BACKUP_DIR"
+
+if [ "$BOOT_ONLY" -eq 1 ]; then
+    if [ ! -f "$BACKUP_DIR/boot.bin" ]; then
+        run_edl r boot "$BACKUP_DIR/boot.bin"
+    fi
+    pack_boot
     run_edl w boot "$BOOT_IMG"
     run_edl reset
     exit 0
@@ -118,15 +116,7 @@ if [ "$SKIP_USERDATA" -eq 0 ] && [ ! -f "$BACKUP_DIR/userdata.bin" ]; then
     run_edl r userdata "$BACKUP_DIR/userdata.bin"
 fi
 
-python3 "$SCRIPT_DIR/tools/src/unpack_bootimg.py" \
-    --boot "$BACKUP_DIR/boot.bin" \
-    --kernel "$UNPACK_KERNEL"
-
-python3 "$SCRIPT_DIR/tools/src/pack_bootimg.py" \
-    --kernel "$UNPACK_KERNEL" \
-    --rootfs "$SCRIPT_DIR/rootfs/stock_rb_ramdisk" \
-    --out "$BOOT_IMG" \
-    --out-cpio "$SCRIPT_DIR/rootfs/stock_rb_ramdisk.cpio.gz"
+pack_boot
 
 python3 "$SCRIPT_DIR/tools/src/make_native_system.py" \
     --system-backup "$BACKUP_DIR/system.bin" \

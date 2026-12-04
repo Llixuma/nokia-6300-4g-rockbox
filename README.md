@@ -15,7 +15,7 @@ This is honestly just a shitpost, but its a working shitpost, so enjoy.
 
 ## Install
 
-Requires Linux with `python3`, `git`, `make`, `curl`, `tar`, and `gcc`/`g++` (`build.sh` and `install_edl.sh` fetch the toolchain, sysroot, and `edl` automatically).
+Requires Linux with `python3` (`Pillow` for `--splash`), `git`, `make`, `zip`, `e2fsprogs`, and `gcc`/`g++`. `tools/toolchain` (`arm-linux-musleabihf-gcc`) and `tools/sysroot` (`asoundlib.h`) are bundled; `install_edl.sh` fetches `edl` automatically.
 
 1. Clone:
    ```sh
@@ -103,8 +103,12 @@ flowchart TD
 
     subgraph RUNTIME["5. Rockbox Runtime"]
         EXEC --> RB["Rockbox (UI on CPUs 0-2, fb_blank_worker on CPU 0, 48 kHz ALSA on CPU 3 SCHED_FIFO)"]
-        RB -. "Expose Rockbox Root" .-> EXP["/sbin/expose_root.sh (umount /cache -> USB lun.2)"]
-        EXP -. "Eject & resume" .-> UNEXP["/sbin/unexpose_root.sh (clear lun.2 -> remount /cache & binds)"]
+        RB -. "Expose Rockbox Root" .-> EXP["/sbin/usb_root_mode -> /sbin/expose_root.sh (lun.2)"]
+        EXP -. "Eject & resume" .-> UNEXP["/sbin/unexpose_root.sh (remount /cache -> restart Rockbox)"]
         UNEXP -.-> RB
     end
 ```
+
+## License
+
+Licensed under the GNU General Public License v3.0 — see [LICENSE](LICENSE).
