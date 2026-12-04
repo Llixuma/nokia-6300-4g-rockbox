@@ -4,9 +4,10 @@ set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OVERLAY=""
 SPLASH=""
+NO_BOOTLOGO=0
 
 usage() {
-    printf 'Usage: %s [--overlay <dir>] [--splash <image>]\n' "$0" >&2
+    printf 'Usage: %s [--overlay <dir>] [--splash <image>] [--no-bootlogo]\n' "$0" >&2
     exit 1
 }
 
@@ -21,6 +22,10 @@ while [ $# -gt 0 ]; do
             [ $# -ge 2 ] || usage
             SPLASH="$2"
             shift 2
+            ;;
+        --no-bootlogo)
+            NO_BOOTLOGO=1
+            shift
             ;;
         *)
             usage
@@ -81,7 +86,12 @@ if [ ! -f "$BUILD_DIR/Makefile" ] || ! grep -Fq "$SDK" "$BUILD_DIR/Makefile" 2>/
 fi
 
 JOBS=$(nproc 2>/dev/null || echo 4)
-(cd "$BUILD_DIR" && make -j"$JOBS" && make -j"$JOBS" fullzip)
+rm -f "$BUILD_DIR/apps/main.o"
+if [ "$NO_BOOTLOGO" -eq 1 ]; then
+    (cd "$BUILD_DIR" && make -j"$JOBS" EXTRA_DEFINES="-DAPPLICATION -DNOKIA_NO_BOOTLOGO" && make -j"$JOBS" EXTRA_DEFINES="-DAPPLICATION -DNOKIA_NO_BOOTLOGO" fullzip)
+else
+    (cd "$BUILD_DIR" && make -j"$JOBS" && make -j"$JOBS" fullzip)
+fi
 
 set -- \
     --zip "$BUILD_DIR/rockbox-full.zip" \

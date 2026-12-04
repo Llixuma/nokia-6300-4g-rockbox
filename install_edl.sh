@@ -96,6 +96,17 @@ if [ "$BOOT_ONLY" -eq 1 ]; then
     exit 0
 fi
 
+if [ -n "$SPLASH_SRC" ] \
+    && [ -f "$BACKUP_DIR/boot.bin" ] \
+    && [ -f "$BACKUP_DIR/cache.bin" ] \
+    && [ -f "$BACKUP_DIR/splash.bin" ] \
+    && [ -f "$BACKUP_DIR/system.bin" ]; then
+    python3 "$SCRIPT_DIR/tools/src/logo_gen.py" "$SPLASH_SRC" "$SPLASH_IMG"
+    run_edl w splash "$SPLASH_IMG"
+    run_edl reset
+    exit 0
+fi
+
 if [ ! -f "$CACHE_IMG" ]; then
     if [ -n "$SPLASH_SRC" ]; then
         "$SCRIPT_DIR/build.sh" --splash "$SPLASH_SRC"

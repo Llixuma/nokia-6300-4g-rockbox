@@ -15,7 +15,7 @@ This is honestly just a shitpost, but its a working shitpost, so enjoy.
 
 ## Install
 
-Requires Linux with `python3` (`Pillow` for `--splash`), `git`, `make`, `zip`, `e2fsprogs`, and `gcc`/`g++`. `tools/toolchain` (`arm-linux-musleabihf-gcc`) and `tools/sysroot` (`asoundlib.h`) are bundled; `install_edl.sh` fetches `edl` automatically.
+Requires Linux with `python3` (`Pillow` for `--splash`), `git`, `make`, `zip`, `e2fsprogs`, and `gcc`/`g++`.
 
 1. Clone:
    ```sh
@@ -47,11 +47,12 @@ Connecting the phone to a PC exposes **MicroSD** and **Internal** (`ROCKBOX`) as
 
 | Script | Option | Effect |
 | :--- | :--- | :--- |
-| `./install_edl.sh` | `--splash <image>` | Set custom boot logo (`240x320` center-crop -> `rootfs/splash.img`) |
+| `./install_edl.sh` | `--splash <image>` | Flash custom boot logo (`240x320` center-crop); flashes only `splash` if `backup/` already has a full backup |
 | `./install_edl.sh` | `--skip-userdata-backup` | Skip backing up stock `userdata` into `backup/userdata.bin` |
 | `./install_edl.sh` | `--boot-only` | Repack and flash `rootfs/rockbox_boot.img`, then reset |
 | `./build.sh` | `--overlay <dir>` | Copy extra files from `<dir>` into `rootfs/rockbox_cache.img` |
 | `./build.sh` | `--splash <image>` | Center-crop `<image>` to `240x320` `RGB565` as `rootfs/splash.img` |
+| `./build.sh` | `--no-bootlogo` | Skip Rockbox's own boot logo so the bootloader splash stays visible |
 | `./apply_patch.sh` | `[target_dir]` | Clone/apply `nokia6300-rockbox-upstream.patch` into `target_dir` (default: `rockbox`) |
 
 ## More Details
