@@ -207,10 +207,10 @@ index 0000000..0729a61
 +    }
 +}
 diff --git a/apps/main.c b/apps/main.c
-index 8a851fc..375fb96 100644
+index 8a851fc..7bf57de 100644
 --- a/apps/main.c
 +++ b/apps/main.c
-@@ -251,6 +251,9 @@ int main(void)
+@@ -251,10 +251,19 @@ int main(void)
  int show_logo_boot( void ) INIT_ATTR;
  int show_logo_boot( void )
  {
@@ -220,6 +220,27 @@ index 8a851fc..375fb96 100644
      unsigned char version[32];
      int font_h, ver_w;
      snprintf(version, sizeof(version), "Ver. %s", rbversion);
+     ver_w = font_getstringsize(version, NULL, &font_h, FONT_SYSFIXED);
++#ifdef NOKIA_WHITE_BOOTLOGO
++    unsigned old_bg = lcd_get_background();
++    unsigned old_fg = lcd_get_foreground();
++    lcd_set_background(LCD_WHITE);
++    lcd_set_foreground(LCD_BLACK);
++#endif
+     lcd_clear_display();
+     lcd_setfont(FONT_SYSFIXED);
+ #if defined(SANSA_CLIP) || defined(SANSA_CLIPV2) || defined(SANSA_CLIPPLUS)
+@@ -273,6 +282,10 @@ int show_logo_boot( void )
+ #endif
+     lcd_setfont(FONT_UI);
+     lcd_update();
++#ifdef NOKIA_WHITE_BOOTLOGO
++    lcd_set_background(old_bg);
++    lcd_set_foreground(old_fg);
++#endif
+ #ifdef HAVE_REMOTE_LCD
+     lcd_remote_clear_display();
+     lcd_remote_bmp(&bm_remote_rockboxlogo, 0, 10);
 diff --git a/apps/menus/settings_menu.c b/apps/menus/settings_menu.c
 index d82c445..6b91bd3 100644
 --- a/apps/menus/settings_menu.c

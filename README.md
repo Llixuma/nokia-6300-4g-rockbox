@@ -53,7 +53,10 @@ Connecting the phone to a PC exposes **MicroSD** and **Internal** (`ROCKBOX`) as
 | `./build.sh` | `--overlay <dir>` | Copy extra files from `<dir>` into `rootfs/rockbox_cache.img` |
 | `./build.sh` | `--splash <image>` | Center-crop `<image>` to `240x320` `RGB565` as `rootfs/splash.img` |
 | `./build.sh` | `--no-bootlogo` | Skip Rockbox's own boot logo so the bootloader splash stays visible |
+| `./build.sh` | `--white-bootlogo` | Use a white background with black text for Rockbox's boot logo |
 | `./apply_patch.sh` | `[target_dir]` | Clone/apply `nokia6300-rockbox-upstream.patch` into `target_dir` (default: `rockbox`) |
+
+Note: `--no-bootlogo` and `--white-bootlogo` are separate settings (`--no-bootlogo` skips Rockbox's boot logo completely, so `--white-bootlogo` only takes effect when `--no-bootlogo` is omitted).
 
 ## More Details
 

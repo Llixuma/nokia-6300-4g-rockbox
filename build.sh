@@ -5,9 +5,10 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OVERLAY=""
 SPLASH=""
 NO_BOOTLOGO=0
+WHITE_BOOTLOGO=0
 
 usage() {
-    printf 'Usage: %s [--overlay <dir>] [--splash <image>] [--no-bootlogo]\n' "$0" >&2
+    printf 'Usage: %s [--overlay <dir>] [--splash <image>] [--no-bootlogo] [--white-bootlogo]\n' "$0" >&2
     exit 1
 }
 
@@ -25,6 +26,10 @@ while [ $# -gt 0 ]; do
             ;;
         --no-bootlogo)
             NO_BOOTLOGO=1
+            shift
+            ;;
+        --white-bootlogo)
+            WHITE_BOOTLOGO=1
             shift
             ;;
         *)
@@ -87,11 +92,14 @@ fi
 
 JOBS=$(nproc 2>/dev/null || echo 4)
 rm -f "$BUILD_DIR/apps/main.o"
+MAKE_DEFINES="-DAPPLICATION"
 if [ "$NO_BOOTLOGO" -eq 1 ]; then
-    (cd "$BUILD_DIR" && make -j"$JOBS" EXTRA_DEFINES="-DAPPLICATION -DNOKIA_NO_BOOTLOGO" && make -j"$JOBS" EXTRA_DEFINES="-DAPPLICATION -DNOKIA_NO_BOOTLOGO" fullzip)
-else
-    (cd "$BUILD_DIR" && make -j"$JOBS" && make -j"$JOBS" fullzip)
+    MAKE_DEFINES="$MAKE_DEFINES -DNOKIA_NO_BOOTLOGO"
 fi
+if [ "$WHITE_BOOTLOGO" -eq 1 ]; then
+    MAKE_DEFINES="$MAKE_DEFINES -DNOKIA_WHITE_BOOTLOGO"
+fi
+(cd "$BUILD_DIR" && make -j"$JOBS" EXTRA_DEFINES="$MAKE_DEFINES" && make -j"$JOBS" EXTRA_DEFINES="$MAKE_DEFINES" fullzip)
 
 set -- \
     --zip "$BUILD_DIR/rockbox-full.zip" \
