@@ -207,17 +207,10 @@ index 0000000..0729a61
 +    }
 +}
 diff --git a/apps/main.c b/apps/main.c
-index 8a851fc..7bf57de 100644
+index 8a851fc..65e0541 100644
 --- a/apps/main.c
 +++ b/apps/main.c
-@@ -251,10 +251,19 @@ int main(void)
- int show_logo_boot( void ) INIT_ATTR;
- int show_logo_boot( void )
- {
-+#ifdef NOKIA_NO_BOOTLOGO
-+    return 0;
-+#endif
-     unsigned char version[32];
+@@ -255,6 +255,12 @@ int show_logo_boot( void )
      int font_h, ver_w;
      snprintf(version, sizeof(version), "Ver. %s", rbversion);
      ver_w = font_getstringsize(version, NULL, &font_h, FONT_SYSFIXED);
@@ -230,7 +223,17 @@ index 8a851fc..7bf57de 100644
      lcd_clear_display();
      lcd_setfont(FONT_SYSFIXED);
  #if defined(SANSA_CLIP) || defined(SANSA_CLIPV2) || defined(SANSA_CLIPPLUS)
-@@ -273,6 +282,10 @@ int show_logo_boot( void )
+@@ -265,7 +271,9 @@ int show_logo_boot( void )
+         lcd_putsxy((LCD_WIDTH/2) - (ver_w/2), 0, version);
+     lcd_bmp(&bm_rockboxlogo, (LCD_WIDTH - BMPWIDTH_rockboxlogo) / 2, 16);
+ #else
++#ifndef NOKIA_NO_BOOTLOGO
+     lcd_bmp(&bm_rockboxlogo, (LCD_WIDTH - BMPWIDTH_rockboxlogo) / 2, 10);
++#endif
+     if (ver_w > LCD_WIDTH)
+         lcd_putsxy(0, LCD_HEIGHT-font_h, rbversion);
+     else
+@@ -273,6 +281,10 @@ int show_logo_boot( void )
  #endif
      lcd_setfont(FONT_UI);
      lcd_update();
