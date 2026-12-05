@@ -927,6 +927,21 @@ index 0c5dd1e..e3182d9 100644
  #if defined(HIBY_LINUX) && !defined(SIMULATOR)
  drivers/lcd-memframe.c
  target/hosted/backtrace-glibc.c
+diff --git a/firmware/backlight.c b/firmware/backlight.c
+index 781434e..4a83db4 100644
+--- a/firmware/backlight.c
++++ b/firmware/backlight.c
+@@ -149,6 +149,10 @@ static void buttonlight_update_state(void)
+ 
+ void buttonlight_on(void)
+ {
++#if defined(NOKIA_LINUX) && !defined(BOOTLOADER)
++    if (is_keys_locked())
++        return;
++#endif
+     if(!ignore_buttonlight_on)
+     {
+         queue_remove_from_head(&backlight_queue, BUTTON_LIGHT_ON);
 diff --git a/firmware/export/audiohw.h b/firmware/export/audiohw.h
 index 9817f39..9880714 100644
 --- a/firmware/export/audiohw.h
@@ -2220,7 +2235,7 @@ index 0000000..d82956a
 +
 +#endif
 diff --git a/firmware/target/hosted/pcm-alsa.c b/firmware/target/hosted/pcm-alsa.c
-index 10b379b..88c656d 100644
+index 10b379b..54091d7 100644
 --- a/firmware/target/hosted/pcm-alsa.c
 +++ b/firmware/target/hosted/pcm-alsa.c
 @@ -31,6 +31,9 @@
@@ -2642,7 +2657,8 @@ index 10b379b..88c656d 100644
 +                int wrote_any = 0;
                  while (snd_pcm_avail_update(handle) >= period_size)
                  {
-                     if (copy_frames(true))
+-                    if (copy_frames(true))
++                    if (copy_frames(!wrote_any))
                      {
 +#ifdef NOKIA_LINUX
 +                        spk_hpf_process(frames, period_size);
